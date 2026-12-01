@@ -1,9 +1,9 @@
 import unittest
 from pathlib import Path
-import pymupdf
+
 import openpyxl
+import pymupdf
 from pptx import Presentation
-from pptx.util import Inches, Pt
 
 from core import ConverterManager
 
@@ -26,7 +26,18 @@ class TestOfficeConverters(unittest.TestCase):
         headers = ["ID", "Nombre", "Departamento", "Cargo", "Ciudad", "Sueldo", "Bono", "Total"]
         ws.append(headers)
         for i in range(1, 15):
-            ws.append([f"EMP{i:03d}", f"Empleado {i}", "Tecnologia", "Ingeniero", "Madrid", 3500 + i*100, 500, 4000 + i*100])
+            ws.append(
+                [
+                    f"EMP{i:03d}",
+                    f"Empleado {i}",
+                    "Tecnologia",
+                    "Ingeniero",
+                    "Madrid",
+                    3500 + i * 100,
+                    500,
+                    4000 + i * 100,
+                ]
+            )
         wb.save(cls.excel_path)
         wb.close()
 
@@ -48,11 +59,7 @@ class TestOfficeConverters(unittest.TestCase):
     def test_excel_to_pdf_autofit(self):
         out = self.output_dir / "excel_converted.pdf"
         res = self.manager.convert_file(
-            self.excel_path,
-            "pdf",
-            output_path=out,
-            auto_fit=True,
-            orientation="auto"
+            self.excel_path, "pdf", output_path=out, auto_fit=True, orientation="auto"
         )
         self.assertTrue(res.success, f"Fallo al convertir Excel a PDF: {res.error_message}")
         self.assertTrue(out.exists())
@@ -67,11 +74,7 @@ class TestOfficeConverters(unittest.TestCase):
 
     def test_pptx_to_pdf(self):
         out = self.output_dir / "presentation_converted.pdf"
-        res = self.manager.convert_file(
-            self.pptx_path,
-            "pdf",
-            output_path=out
-        )
+        res = self.manager.convert_file(self.pptx_path, "pdf", output_path=out)
         self.assertTrue(res.success, f"Fallo al convertir PPTX a PDF: {res.error_message}")
         self.assertTrue(out.exists())
         self.assertGreater(out.stat().st_size, 0)
@@ -84,7 +87,7 @@ class TestOfficeConverters(unittest.TestCase):
         wb = openpyxl.Workbook()
         ws = wb.active
         ws.title = "Caracteres <Especiales>"
-        ws.append(["Formula & Test", "Val < 100", "Total > 50", "Q&A \"Quote\""])
+        ws.append(["Formula & Test", "Val < 100", "Total > 50", 'Q&A "Quote"'])
         ws.append(["A & B", "1 < 2", "10 > 5", "Preguntas & Respuestas"])
         wb.save(spec_excel)
         wb.close()

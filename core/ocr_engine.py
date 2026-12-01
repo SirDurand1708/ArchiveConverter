@@ -145,6 +145,7 @@ class OCREngine:
                 if cancel_event is not None and cancel_event.is_set():
                     raise InterruptedError("OCR cancelado por el usuario.")
                 from .pdf_tools import _safe_save_pdf
+
                 _safe_save_pdf(doc, out_p, garbage=3, deflate=True)
                 return out_p
 
@@ -172,6 +173,7 @@ class OCREngine:
 
             # fmt == "docx"
             from docx import Document
+
             doc = Document()
             for para in text.splitlines():
                 doc.add_paragraph(para)

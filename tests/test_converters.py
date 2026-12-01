@@ -1,8 +1,10 @@
 import unittest
 from pathlib import Path
-from PIL import Image, ImageDraw
-import pymupdf
+
 import docx
+import pymupdf
+from PIL import Image, ImageDraw
+
 from core import ConverterManager
 
 
@@ -55,7 +57,7 @@ class TestConverterCore(unittest.TestCase):
         res = self.manager.convert_file(self.sample_pdf, "docx", output_path=out)
         self.assertTrue(res.success, f"Fallo al convertir PDF a DOCX: {res.error_message}")
         self.assertTrue(out.exists())
-        
+
         # Verify Word document contains editable text
         doc = docx.Document(str(out))
         all_text = " ".join([p.text for p in doc.paragraphs])

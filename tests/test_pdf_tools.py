@@ -1,7 +1,9 @@
 import unittest
 from pathlib import Path
+
 import pymupdf
-from PIL import Image, ImageDraw
+from PIL import Image
+
 from core import PDFToolkit
 
 
@@ -28,13 +30,13 @@ class TestPDFToolkit(unittest.TestCase):
         doc2 = pymupdf.open()
         p = doc2.new_page()
         p.insert_text((50, 72), "Documento 2 con imagen")
-        
+
         # Create a small image in memory
         temp_img_path = cls.test_dir / "temp_embed.png"
         img = Image.new("RGB", (100, 100), color=(255, 0, 0))
         img.save(temp_img_path)
         p.insert_image(pymupdf.Rect(50, 100, 150, 200), filename=str(temp_img_path))
-        
+
         doc2.save(cls.pdf2)
         doc2.close()
         temp_img_path.unlink(missing_ok=True)

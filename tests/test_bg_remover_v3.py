@@ -257,6 +257,7 @@ class TestBackgroundRemoverV3(unittest.TestCase):
     def test_main_verify_model_headless_flag(self):
         import io
         import sys
+
         import main as app_main
 
         stdout_buf = io.StringIO()

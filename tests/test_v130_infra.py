@@ -15,7 +15,7 @@ from core.ocr_engine import OCREngine
 from core.pdf_tools import PDFToolkit
 from core.settings import DEFAULT_SETTINGS, SettingsManager
 from core.single_instance import SingleInstanceManager
-from core.updater import _select_best_asset, generate_update_script, is_installed_mode, verify_release_sha256
+from core.updater import _select_best_asset, generate_update_script, verify_release_sha256
 from ui_web.api import DesktopAPI
 
 
@@ -108,7 +108,9 @@ class TestV130Infra(unittest.TestCase):
 
         with patch("urllib.request.urlopen", return_value=fake_resp):
             self.assertTrue(
-                verify_release_sha256(upd_file, "https://example.com/SHA256SUMS.txt", "ArchiveConverter-Portable.zip")
+                verify_release_sha256(
+                    upd_file, "https://example.com/SHA256SUMS.txt", "ArchiveConverter-Portable.zip"
+                )
             )
 
         # Hash distinto -> False
@@ -118,7 +120,9 @@ class TestV130Infra(unittest.TestCase):
         bad_resp.__enter__.return_value = bad_resp
         with patch("urllib.request.urlopen", return_value=bad_resp):
             self.assertFalse(
-                verify_release_sha256(upd_file, "https://example.com/SHA256SUMS.txt", "ArchiveConverter-Portable.zip")
+                verify_release_sha256(
+                    upd_file, "https://example.com/SHA256SUMS.txt", "ArchiveConverter-Portable.zip"
+                )
             )
 
     def test_updater_selects_setup_when_installed_and_zip_when_portable(self):
@@ -126,7 +130,9 @@ class TestV130Infra(unittest.TestCase):
             {"name": "ArchiveConverter-Portable.zip", "browser_download_url": "https://ex/p.zip"},
             {"name": "ArchiveConverter-Setup-v1.3.0.exe", "browser_download_url": "https://ex/s.exe"},
         ]
-        self.assertEqual(_select_best_asset(assets, installed=True)["name"], "ArchiveConverter-Setup-v1.3.0.exe")
+        self.assertEqual(
+            _select_best_asset(assets, installed=True)["name"], "ArchiveConverter-Setup-v1.3.0.exe"
+        )
         self.assertEqual(_select_best_asset(assets, installed=False)["name"], "ArchiveConverter-Portable.zip")
 
         bat = generate_update_script(
@@ -163,7 +169,9 @@ class TestV130Infra(unittest.TestCase):
         evt = threading.Event()
         evt.set()
         with self.assertRaises(InterruptedError):
-            PDFToolkit.compress(pdf_in, output_path=self.tmp_dir / "cancelled.pdf", mode="aggressive_150", cancel_event=evt)
+            PDFToolkit.compress(
+                pdf_in, output_path=self.tmp_dir / "cancelled.pdf", mode="aggressive_150", cancel_event=evt
+            )
 
     def test_ocr_engine_formats_and_cancel(self):
         pdf_in = self.tmp_dir / "scan.pdf"
@@ -187,11 +195,15 @@ class TestV130Infra(unittest.TestCase):
             self.assertTrue(out_txt.is_file())
             self.assertIn("TEXTO OCR DETECTADO", out_txt.read_text(encoding="utf-8"))
 
-            out_docx = OCREngine.process_pdf(pdf_in, output_format="docx", output_path=self.tmp_dir / "out.docx")
+            out_docx = OCREngine.process_pdf(
+                pdf_in, output_format="docx", output_path=self.tmp_dir / "out.docx"
+            )
             self.assertTrue(out_docx.is_file())
             self.assertGreater(out_docx.stat().st_size, 0)
 
-            out_pdf = OCREngine.process_pdf(pdf_in, output_format="pdf", output_path=self.tmp_dir / "out_ocr.pdf")
+            out_pdf = OCREngine.process_pdf(
+                pdf_in, output_format="pdf", output_path=self.tmp_dir / "out_ocr.pdf"
+            )
             self.assertTrue(out_pdf.is_file())
             verify_doc = pymupdf.open(str(out_pdf))
             self.assertIn("TEXTO OCR DETECTADO", verify_doc[0].get_text())
@@ -248,7 +260,7 @@ class TestV130Infra(unittest.TestCase):
                 error_message=None,
             )
 
-        with patch.object(api.manager, "convert_file", side_effect=_fake_convert):
+        with patch.object(api._manager, "convert_file", side_effect=_fake_convert):
             f_img = self.tmp_dir / "one.png"
             f_img2 = self.tmp_dir / "two.png"
             Image.new("RGB", (10, 10)).save(f_img)

@@ -1,8 +1,10 @@
 import unittest
 from pathlib import Path
-from PIL import Image, ImageDraw
+
 import pymupdf
-from core import BackgroundRemover, PDFToolkit
+from PIL import Image, ImageDraw
+
+from core import PDFToolkit
 
 
 class TestNewFeatures(unittest.TestCase):
@@ -40,10 +42,7 @@ class TestNewFeatures(unittest.TestCase):
     def test_signature(self):
         out = self.output_dir / "signed.pdf"
         res = PDFToolkit.add_signature(
-            self.sample_pdf,
-            self.sample_sig,
-            position="bottom-right",
-            output_path=out
+            self.sample_pdf, self.sample_sig, position="bottom-right", output_path=out
         )
         self.assertTrue(res.exists())
         with pymupdf.open(str(res)) as doc:

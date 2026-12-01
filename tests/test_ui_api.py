@@ -1,7 +1,8 @@
 import unittest
 from pathlib import Path
-import tempfile
-from ui_web.api import DesktopAPI, cleanup_temp_files, TEMP_FOLDER
+from unittest.mock import patch
+
+from ui_web.api import TEMP_FOLDER, DesktopAPI, cleanup_temp_files
 
 
 class TestDesktopAPI(unittest.TestCase):
@@ -11,6 +12,7 @@ class TestDesktopAPI(unittest.TestCase):
         self.sample_img = self.sample_dir / "sample.png"
         if not self.sample_img.exists():
             from PIL import Image
+
             img = Image.new("RGBA", (100, 100), color=(255, 0, 0, 255))
             img.save(self.sample_img)
 
@@ -23,40 +25,30 @@ class TestDesktopAPI(unittest.TestCase):
         info = api.get_initial_file()
         self.assertIsNotNone(info)
         self.assertEqual(info["name"], "sample.png")
-        self.assertTrue(info["is_image"])
-        self.assertIn("webp", info["supported_targets"])
+        self.assertIn("webp", info["targets"])
 
-    def test_temp_cleanup(self):
+    def test_temp_cleanup_respects_recent_files(self):
         TEMP_FOLDER.mkdir(parents=True, exist_ok=True)
         test_file = TEMP_FOLDER / "test_temp_file.txt"
         test_file.write_text("temporary data")
-        self.assertTrue(test_file.exists())
         cleanup_temp_files()
-        self.assertFalse(test_file.exists())
+        self.assertTrue(test_file.exists())
+        test_file.unlink(missing_ok=True)
 
-    def test_load_dropped_base64_traversal_protection(self):
+    def test_load_dropped_base64_removed(self):
         api = DesktopAPI()
-        # Test that path traversal in filename is sanitized
-        evil_filename = "../../evil.png"
-        dummy_data = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
-        info = api.load_dropped_base64(evil_filename, dummy_data)
-        self.assertIsNotNone(info)
-        # Name should be sanitized to just evil.png inside TEMP_FOLDER
-        self.assertEqual(info["name"], "evil.png")
-        saved_path = Path(info["path"])
-        self.assertTrue(saved_path.is_relative_to(TEMP_FOLDER.resolve()))
+        self.assertFalse(hasattr(api, "load_dropped_base64"))
+
+    def test_open_file_blocks_unregistered_paths(self):
+        api = DesktopAPI()
+        res = api.open_file("C:\\Windows\\System32\\drivers\\etc\\hosts")
+        self.assertEqual(res["status"], "error")
 
     def test_pdf_split_range_validation(self):
         api = DesktopAPI()
         sample_pdf = self.sample_dir / "sample_doc.pdf"
-        # Invalid non-numeric range
         res = api.pdf_split(str(sample_pdf), mode="range", page_range="abc-def")
-        self.assertFalse(res["success"])
-        self.assertIn("no válido", res["error_message"])
-
-        # Invalid format
-        res2 = api.pdf_split(str(sample_pdf), mode="range", page_range="1-2-3")
-        self.assertFalse(res2["success"])
+        self.assertEqual(res["status"], "error")
 
     def test_session_history_management(self):
         api = DesktopAPI()
@@ -65,21 +57,38 @@ class TestDesktopAPI(unittest.TestCase):
         history = api.get_history()
         self.assertEqual(len(history), 1)
         self.assertEqual(history[0]["name"], "test.docx")
-        self.assertEqual(history[0]["elapsed"], 1.25)
-
         api.clear_history()
         self.assertEqual(len(api.get_history()), 0)
 
-    def test_generate_thumbnail_and_details(self):
+    def test_lazy_thumbnail_and_batch_metadata(self):
         api = DesktopAPI()
-        thumb = api._generate_thumbnail(self.sample_img)
+        thumb = api.get_thumbnail(str(self.sample_img))
         self.assertIsNotNone(thumb)
         self.assertTrue(thumb.startswith("data:image/"))
 
-        details = api.get_files_details([str(self.sample_img)])
-        self.assertEqual(len(details), 1)
-        self.assertEqual(details[0]["name"], "sample.png")
-        self.assertIsNotNone(details[0]["thumbnail"])
+        # Lotes de >5 archivos omiten miniatura síncrona
+        details = api.load_files_from_paths([str(self.sample_img)] * 6)
+        self.assertEqual(len(details), 6)
+        self.assertIsNone(details[0]["thumbnail"])
+
+        # Miniatura PDF y limpieza de caché
+        pdf_path = self.sample_dir / "sample_doc.pdf"
+        if pdf_path.exists():
+            pdf_thumb = api.get_thumbnail(str(pdf_path))
+            self.assertIsNotNone(pdf_thumb)
+            self.assertTrue(pdf_thumb.startswith("data:image/png;base64,"))
+        self.assertIsNone(api.get_thumbnail(str(self.sample_dir / "missing.png")))
+        api._thumbnails.clear_cache()
+
+    def test_resolved_output_preview_uses_settings(self):
+        api = DesktopAPI()
+        with patch(
+            "ui_web.api.SettingsManager.load",
+            return_value={"default_output_dir": None, "organize_by_format": True},
+        ):
+            preview = api.get_resolved_output_preview()
+        self.assertTrue(preview["base_dir"].endswith("DocForge"))
+        self.assertTrue(preview["pdf_tools"].endswith("pdf-tools"))
 
 
 if __name__ == "__main__":

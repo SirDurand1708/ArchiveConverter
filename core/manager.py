@@ -1,8 +1,9 @@
 from pathlib import Path
 from typing import List, Optional, Set
+
 from .base import BaseConverter, ConversionResult
-from .image_converter import ImageConverter
 from .document_converter import DocumentConverter
+from .image_converter import ImageConverter
 from .office_converter import OfficeConverter
 
 
@@ -49,24 +50,20 @@ class ConverterManager:
         return None
 
     def convert_file(
-        self,
-        input_path: str | Path,
-        target_format: str,
-        output_path: Optional[str | Path] = None,
-        **kwargs
+        self, input_path: str | Path, target_format: str, output_path: Optional[str | Path] = None, **kwargs
     ) -> ConversionResult:
         """
         High-level method: Automatically detects the right converter and runs conversion.
         """
         in_p = Path(input_path)
         out_fmt = target_format.lower() if target_format.startswith(".") else f".{target_format.lower()}"
-        
+
         converter = self.find_converter(in_p.suffix, out_fmt)
         if not converter:
             return ConversionResult(
                 success=False,
                 error_message=f"No hay ningún convertidor registrado para {in_p.suffix} -> {out_fmt}",
-                elapsed_seconds=0.0
+                elapsed_seconds=0.0,
             )
 
         return converter.convert(in_p, out_fmt, output_path=output_path, **kwargs)

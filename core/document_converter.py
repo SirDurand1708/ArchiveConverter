@@ -1,5 +1,7 @@
+import gc
 from pathlib import Path
-from typing import Set, Optional
+from typing import Any, Dict, Optional, Set
+
 from .base import BaseConverter
 
 
@@ -7,7 +9,7 @@ class DocumentConverter(BaseConverter):
     """
     Handles document conversions:
     - PDF -> DOCX (True structural reconstruction using pdf2docx, not flat images)
-    - DOCX -> PDF (High fidelity conversion using docx2pdf / Word COM automation)
+    - DOCX -> PDF (High fidelity conversion using direct Word COM automation + LibreOffice fallback)
     - PDF -> PNG / JPG (Renders pages to images via PyMuPDF)
     """
 
@@ -22,13 +24,115 @@ class DocumentConverter(BaseConverter):
     def supported_outputs(self) -> Set[str]:
         return self.OUTPUTS
 
+    def _docx_via_com(
+        self,
+        input_path: Path,
+        output_path: Path,
+        com_session: Optional[Dict[str, Any]] = None,
+    ) -> Path:
+        import pythoncom
+        import win32com.client
+
+        from .com_watchdog import (
+            OFFICE_COM_LOCK,
+            resolve_com_pid,
+            snapshot_pids,
+            terminate_orphaned_pid,
+        )
+
+        with OFFICE_COM_LOCK:
+            com_initialized = False
+            try:
+                pythoncom.CoInitialize()
+                com_initialized = True
+            except Exception:
+                pass
+
+            reused = com_session is not None and "word" in com_session
+            word = com_session["word"]["app"] if reused else None
+            doc = None
+            com_pid: Optional[int] = com_session["word"]["pid"] if reused else None
+            com_failed = False
+            before_pids = set() if reused else snapshot_pids("WINWORD.EXE")
+            try:
+                wdFormatPDF = 17
+                msoAutomationSecurityForceDisable = 3
+
+                if word is None:
+                    word = win32com.client.DispatchEx("Word.Application")
+                    com_pid = resolve_com_pid(word, "WINWORD.EXE", before_pids)
+                    word.Visible = False
+                    word.DisplayAlerts = 0
+                    try:
+                        word.AutomationSecurity = msoAutomationSecurityForceDisable
+                    except Exception:
+                        pass
+                    if com_session is not None:
+                        com_session["word"] = {"app": word, "pid": com_pid}
+
+                doc = word.Documents.Open(
+                    str(input_path.resolve()),
+                    ConfirmConversions=False,
+                    ReadOnly=True,
+                )
+                doc.SaveAs2(str(output_path.resolve()), FileFormat=wdFormatPDF)
+                return output_path
+            except Exception:
+                com_failed = True
+                raise
+            finally:
+                if doc is not None:
+                    try:
+                        doc.Close(SaveChanges=False)
+                    except Exception:
+                        pass
+                    doc = None
+                gc.collect()
+                if word is not None and (com_session is None or com_failed):
+                    try:
+                        word.Quit()
+                    except Exception:
+                        com_failed = True
+
+                fh_enabled = False
+                try:
+                    import faulthandler
+
+                    fh_enabled = faulthandler.is_enabled()
+                    if fh_enabled:
+                        faulthandler.disable()
+                except Exception:
+                    pass
+
+                try:
+                    if com_session is None or com_failed:
+                        word = None
+                        if com_session is not None:
+                            com_session.pop("word", None)
+                    gc.collect()
+                    if com_initialized:
+                        try:
+                            pythoncom.CoUninitialize()
+                        except Exception:
+                            pass
+                finally:
+                    if fh_enabled:
+                        try:
+                            faulthandler.enable()
+                        except Exception:
+                            pass
+
+                if com_failed and com_pid:
+                    terminate_orphaned_pid(com_pid)
+
     def _do_convert(
         self,
         input_path: Path,
         output_path: Path,
         target_ext: str,
         dpi: int = 150,
-        **kwargs
+        com_session: Optional[Dict[str, Any]] = None,
+        **kwargs,
     ) -> Path:
         in_ext = input_path.suffix.lower()
         out_ext = target_ext.lower()
@@ -36,6 +140,7 @@ class DocumentConverter(BaseConverter):
         # 1. PDF -> DOCX (Semantic/Structural conversion)
         if in_ext == ".pdf" and out_ext == ".docx":
             from pdf2docx import Converter
+
             cv = Converter(str(input_path))
             try:
                 cv.convert(str(output_path), start=0, end=None)
@@ -46,31 +151,11 @@ class DocumentConverter(BaseConverter):
         # 2. DOCX -> PDF
         if in_ext == ".docx" and out_ext == ".pdf":
             try:
-                from .office_converter import OFFICE_COM_LOCK
-                with OFFICE_COM_LOCK:
-                    com_init = False
-                    try:
-                        import pythoncom
-                        pythoncom.CoInitialize()
-                        com_init = True
-                    except Exception:
-                        pass
-                    try:
-                        from docx2pdf import convert as docx_to_pdf
-                        docx_to_pdf(str(input_path), str(output_path))
-                        return output_path
-                    finally:
-                        if com_init:
-                            try:
-                                import gc
-                                gc.collect()
-                                pythoncom.CoUninitialize()
-                            except Exception:
-                                pass
+                return self._docx_via_com(input_path, output_path, com_session=com_session)
             except Exception as docx_err:
-                # Fallback a LibreOffice si no tiene MS Word instalado
                 import shutil
                 import subprocess
+
                 candidates = [
                     shutil.which("soffice"),
                     r"C:\Program Files\LibreOffice\program\soffice.exe",
@@ -78,7 +163,15 @@ class DocumentConverter(BaseConverter):
                 ]
                 soffice = next((c for c in candidates if c and Path(c).exists()), None)
                 if soffice:
-                    cmd = [soffice, "--headless", "--convert-to", "pdf", "--outdir", str(output_path.parent), str(input_path)]
+                    cmd = [
+                        soffice,
+                        "--headless",
+                        "--convert-to",
+                        "pdf",
+                        "--outdir",
+                        str(output_path.parent),
+                        str(input_path),
+                    ]
                     res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
                     if res.returncode == 0:
                         expected = output_path.parent / f"{input_path.stem}.pdf"
@@ -93,10 +186,9 @@ class DocumentConverter(BaseConverter):
         # 3. PDF -> PNG or JPG (Render pages)
         if in_ext == ".pdf" and out_ext in {".png", ".jpg"}:
             import pymupdf
+
             doc = pymupdf.open(str(input_path))
             try:
-                # If single page, save directly to output_path
-                # If multi-page, save as output_stem_page_1.png, etc.
                 total_pages = len(doc)
                 zoom = dpi / 72.0
                 mat = pymupdf.Matrix(zoom, zoom)
@@ -106,19 +198,28 @@ class DocumentConverter(BaseConverter):
                     pix = page.get_pixmap(matrix=mat)
                     pix.save(str(output_path))
                     return output_path
-                else:
-                    # Multi-page export
-                    base_dir = output_path.parent
-                    stem = output_path.stem
-                    first_page_path = None
+
+                # Multi-page export: si output_path está en staging de DocForge, devolver carpeta
+                in_staging = "staging" in {p.lower() for p in output_path.parts}
+                if in_staging:
+                    pages_dir = output_path.parent / f"{output_path.stem}_pages"
+                    pages_dir.mkdir(parents=True, exist_ok=True)
                     for page_num in range(total_pages):
-                        page = doc[page_num]
-                        pix = page.get_pixmap(matrix=mat)
-                        page_file = base_dir / f"{stem}_page_{page_num + 1}{out_ext}"
+                        pix = doc[page_num].get_pixmap(matrix=mat)
+                        page_file = pages_dir / f"{input_path.stem}_page_{page_num + 1}{out_ext}"
                         pix.save(str(page_file))
-                        if first_page_path is None:
-                            first_page_path = page_file
-                    return first_page_path or output_path
+                    return pages_dir
+
+                base_dir = output_path.parent
+                stem = output_path.stem
+                first_page_path = None
+                for page_num in range(total_pages):
+                    pix = doc[page_num].get_pixmap(matrix=mat)
+                    page_file = base_dir / f"{stem}_page_{page_num + 1}{out_ext}"
+                    pix.save(str(page_file))
+                    if first_page_path is None:
+                        first_page_path = page_file
+                return first_page_path or output_path
             finally:
                 doc.close()
 

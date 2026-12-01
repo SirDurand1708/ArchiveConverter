@@ -12,6 +12,8 @@ jobs:
     timeout-minutes: 25
     permissions:
       contents: write
+      id-token: write
+      attestations: write
 
     steps:
     - name: Checkout code
@@ -56,7 +58,7 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
-        pip install pyinstaller
+        pip install pyinstaller pytest ruff
 
     - name: Cache u2net.onnx model
       uses: actions/cache@v4
@@ -103,36 +105,37 @@ jobs:
     - name: Run unit test gate (headless, without Office COM suite)
       shell: pwsh
       run: |
-        $testFiles = Get-ChildItem -Path tests -Filter "test_*.py" | Where-Object { $_.Name -ne "test_office_converters.py" }
-        foreach ($f in $testFiles) {
-          Write-Host "Running $($f.Name)..."
-          python -m unittest "tests/$($f.Name)" -v
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        }
+        ruff check .
+        pytest tests/ -v --ignore=tests/test_office_converters.py
 
     - name: Build Full Offline bundle with PyInstaller
       env:
         REQUIRE_OFFLINE_MODEL: "1"
       run: |
-        pyinstaller ArchiveConverter.spec --noconfirm
+        pyinstaller DocForge.spec --noconfirm
 
-    - name: Smoke test frozen executable (--verify-model --verify-ocr headless)
+    - name: Smoke test frozen executable (--verify-model --verify-ocr --smoke-gui)
       shell: pwsh
       run: |
-        $outLog = "$env:TEMP\ac_smoke_out.log"
-        $errLog = "$env:TEMP\ac_smoke_err.log"
-        $proc = Start-Process -FilePath ".\dist\ArchiveConverter\ArchiveConverter.exe" -ArgumentList "--verify-model --verify-ocr" -Wait -PassThru -RedirectStandardOutput $outLog -RedirectStandardError $errLog
+        $outLog = "$env:TEMP\df_smoke_out.log"
+        $errLog = "$env:TEMP\df_smoke_err.log"
+        $proc = Start-Process -FilePath ".\dist\DocForge\DocForge.exe" -ArgumentList "--verify-model --verify-ocr" -Wait -PassThru -RedirectStandardOutput $outLog -RedirectStandardError $errLog
         if (Test-Path $outLog) { Get-Content $outLog }
         if (Test-Path $errLog) { Get-Content $errLog }
         if ($proc.ExitCode -ne 0) {
           Write-Error "El smoke test --verify-model --verify-ocr falló con ExitCode=$($proc.ExitCode)."
           exit 1
         }
+        $guiProc = Start-Process -FilePath ".\dist\DocForge\DocForge.exe" -ArgumentList "--smoke-gui" -Wait -PassThru
+        if ($guiProc.ExitCode -ne 0) {
+          Write-Error "El smoke test --smoke-gui falló con ExitCode=$($guiProc.ExitCode)."
+          exit 1
+        }
 
     - name: Create Portable ZIP
       shell: pwsh
       run: |
-        Compress-Archive -Path dist\ArchiveConverter\* -DestinationPath dist\ArchiveConverter-Portable.zip -Force
+        Compress-Archive -Path dist\DocForge\* -DestinationPath dist\DocForge-Portable.zip -Force
 
     - name: Compile Inno Setup Installer
       shell: pwsh
@@ -143,7 +146,7 @@ jobs:
       shell: pwsh
       run: |
         $artifacts = @()
-        $artifacts += Get-Item "dist\ArchiveConverter-Portable.zip"
+        $artifacts += Get-Item "dist\DocForge-Portable.zip"
         $artifacts += Get-ChildItem "dist_installer\*.exe"
         $lines = foreach ($a in $artifacts) {
           $h = (Get-FileHash -Path $a.FullName -Algorithm SHA256).Hash.ToLower()
@@ -151,12 +154,20 @@ jobs:
         }
         $lines | Out-File -FilePath "dist\SHA256SUMS.txt" -Encoding utf8
 
+    - name: Attest Build Provenance
+      uses: actions/attest-build-provenance@v2
+      if: startsWith(github.ref, 'refs/tags/')
+      with:
+        subject-path: |
+          dist/DocForge-Portable.zip
+          dist_installer/*.exe
+
     - name: Upload Release Assets
       uses: softprops/action-gh-release@v2
       if: startsWith(github.ref, 'refs/tags/')
       with:
         files: |
-          dist/ArchiveConverter-Portable.zip
+          dist/DocForge-Portable.zip
           dist_installer/*.exe
           dist/SHA256SUMS.txt
       env:

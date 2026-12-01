@@ -1,6 +1,8 @@
 import unittest
 from pathlib import Path
+
 from PIL import Image
+
 from core import ImageConverter
 
 
@@ -25,9 +27,7 @@ class TestImageCompression(unittest.TestCase):
         target_kb = 150
         out_p = self.output_dir / "compressed_sample.jpg"
         result_path, old_sz, new_sz = ImageConverter.compress_image(
-            self.large_img,
-            output_path=out_p,
-            max_size_kb=target_kb
+            self.large_img, output_path=out_p, max_size_kb=target_kb
         )
         self.assertTrue(result_path.exists())
         self.assertLessEqual(new_sz, target_kb * 1024)

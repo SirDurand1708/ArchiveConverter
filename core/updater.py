@@ -1,8 +1,6 @@
 import hashlib
 import json
-import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -13,9 +11,9 @@ import zipfile
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional, Tuple
 
-APP_VERSION = "1.3.0"
-GITHUB_RELEASES_API = "https://api.github.com/repos/SirDurand1708/ArchiveConverter/releases/latest"
-TEMP_FOLDER = Path(tempfile.gettempdir()) / "ArchiveConverter"
+APP_VERSION = "1.4.0"
+GITHUB_RELEASES_API = "https://api.github.com/repos/SirDurand1708/DocForge/releases/latest"
+TEMP_FOLDER = Path(tempfile.gettempdir()) / "DocForge"
 
 
 def parse_semver(version_str: str) -> Tuple[int, int, int]:
@@ -57,7 +55,7 @@ def check_for_updates(
     """
     headers = {
         "Accept": "application/vnd.github+json",
-        "User-Agent": f"ArchiveConverter-Updater/{current_version}",
+        "User-Agent": f"DocForge-Updater/{current_version}",
     }
     req = urllib.request.Request(api_url, headers=headers, method="GET")
 
@@ -93,7 +91,7 @@ def check_for_updates(
         "version": tag_name.lstrip("vV"),
         "tag_name": tag_name,
         "download_url": selected_asset["browser_download_url"],
-        "asset_name": selected_asset.get("name", "ArchiveConverter_update"),
+        "asset_name": selected_asset.get("name", "DocForge_update"),
         "asset_size": selected_asset.get("size", 0),
         "sha256sums_url": sha256sums_url,
         "installed_mode": is_installed_mode(),
@@ -102,7 +100,9 @@ def check_for_updates(
     }
 
 
-_INNO_UNINSTALL_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{5F7C7A28-D9E4-4284-9694-87A29E4C93B1}_is1"
+_INNO_UNINSTALL_KEY = (
+    r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{D0C7F026-E14A-4B9A-9D42-6C8E3A1F0401}_is1"
+)
 
 
 def is_installed_mode(exe_path: Optional[Path] = None) -> bool:
@@ -114,6 +114,7 @@ def is_installed_mode(exe_path: Optional[Path] = None) -> bool:
         return False
     try:
         import winreg
+
         current_dir = Path(exe_path or sys.executable).resolve().parent
         for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
             try:
@@ -153,7 +154,7 @@ def verify_release_sha256(
     try:
         req = urllib.request.Request(
             sha256sums_url,
-            headers={"User-Agent": f"ArchiveConverter-Updater/{APP_VERSION}"},
+            headers={"User-Agent": f"DocForge-Updater/{APP_VERSION}"},
             method="GET",
         )
         with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -249,13 +250,13 @@ def download_update(
     target_dir.mkdir(parents=True, exist_ok=True)
 
     safe_name = Path(filename).name if filename else Path(download_url.split("?")[0]).name
-    safe_name = "".join(c for c in safe_name if c not in '<>:"/\\|?*').strip() or "ArchiveConverter_update.bin"
+    safe_name = "".join(c for c in safe_name if c not in '<>:"/\\|?*').strip() or "DocForge_update.bin"
 
     uid = uuid.uuid4().hex[:8]
     dest_path = target_dir / f"{Path(safe_name).stem}_{uid}{Path(safe_name).suffix}"
     partial_path = target_dir / f".part_{uid}.tmp"
 
-    headers = {"User-Agent": f"ArchiveConverter-Updater/{APP_VERSION}"}
+    headers = {"User-Agent": f"DocForge-Updater/{APP_VERSION}"}
     req = urllib.request.Request(download_url, headers=headers, method="GET")
 
     try:
@@ -303,7 +304,7 @@ def generate_update_script(
 ) -> Path:
     """
     Genera dinámicamente el script auxiliar `update.bat` para realizar el reemplazo
-    atómico en Windows una vez que `ArchiveConverter.exe` haya liberado el bloqueo del archivo.
+    atómico en Windows una vez que `DocForge.exe` haya liberado el bloqueo del archivo.
     Soporta tanto ejecutables directos (.exe) como paquetes portables (.zip).
     """
     downloaded_file = Path(downloaded_file).resolve()
@@ -326,7 +327,7 @@ def generate_update_script(
                     raise ValueError(f"Entrada ZIP insegura detectada: {member}")
             zf.extractall(extract_dir)
 
-        # Si el ZIP contiene una única subcarpeta raíz (ej. ArchiveConverter/), usarla como origen
+        # Si el ZIP contiene una única subcarpeta raíz (ej. DocForge/), usarla como origen
         entries = list(extract_dir.iterdir())
         source_dir = entries[0] if len(entries) == 1 and entries[0].is_dir() else extract_dir
         app_dir = target_exe.parent
@@ -380,15 +381,15 @@ def apply_update_and_restart(
 
     try:
         from .single_instance import SingleInstanceManager
+
         SingleInstanceManager.release_active()
     except Exception:
         pass
 
     creation_flags = 0
     if sys.platform == "win32":
-        creation_flags = (
-            getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
-            | getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
+        creation_flags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) | getattr(
+            subprocess, "DETACHED_PROCESS", 0x00000008
         )
 
     subprocess.Popen(

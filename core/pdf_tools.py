@@ -1,10 +1,11 @@
 import io
-import uuid
 import tempfile
 import threading
 import time
+import uuid
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
+
 from PIL import Image
 
 try:
@@ -18,12 +19,14 @@ def _require_pymupdf():
         raise ImportError("El módulo 'pymupdf' no está disponible. Ejecuta: pip install pymupdf")
 
 
-def create_isolated_temp_file(prefix: str = "pdf_tmp", ext: str = ".pdf", directory: Optional[Path] = None) -> Path:
+def create_isolated_temp_file(
+    prefix: str = "pdf_tmp", ext: str = ".pdf", directory: Optional[Path] = None
+) -> Path:
     """
     Genera una ruta temporal única basada en UUID corto y marca de tiempo de alta precisión
     para garantizar aislamiento total en ejecuciones concurrentes.
     """
-    base_dir = Path(directory) if directory else Path(tempfile.gettempdir()) / "ArchiveConverter" / "temp"
+    base_dir = Path(directory) if directory else Path(tempfile.gettempdir()) / "DocForge" / "temp"
     base_dir.mkdir(parents=True, exist_ok=True)
     uid = uuid.uuid4().hex[:8]
     ts = time.time_ns()
@@ -43,9 +46,9 @@ def _safe_save_pdf(doc, target_path: Path, **kwargs) -> Path:
         doc.save(str(temp_target), **kwargs)
         # Si el documento de origen coincide con target_path, cerramos el doc antes del reemplazo en Windows
         is_same_file = False
-        if hasattr(doc, 'name') and doc.name:
+        if hasattr(doc, "name") and doc.name:
             try:
-                is_same_file = (Path(doc.name).resolve() == target_path)
+                is_same_file = Path(doc.name).resolve() == target_path
             except Exception:
                 is_same_file = False
         if is_same_file:
@@ -85,9 +88,11 @@ class PDFToolkit:
                     raise FileNotFoundError(f"Archivo no encontrado: {file_p}")
                 with pymupdf.open(str(file_p)) as doc:
                     if doc.is_encrypted:
-                        raise PermissionError(f"El archivo '{file_p.name}' está protegido con contraseña. Desbloquéalo primero.")
+                        raise PermissionError(
+                            f"El archivo '{file_p.name}' está protegido con contraseña. Desbloquéalo primero."
+                        )
                     merged.insert_pdf(doc)
-            
+
             _safe_save_pdf(merged, out_p)
             return out_p
         finally:
@@ -103,7 +108,9 @@ class PDFToolkit:
         generated_files: List[Path] = []
         with pymupdf.open(str(in_p)) as doc:
             if doc.is_encrypted:
-                raise PermissionError(f"El archivo '{in_p.name}' está protegido con contraseña. Desbloquéalo primero.")
+                raise PermissionError(
+                    f"El archivo '{in_p.name}' está protegido con contraseña. Desbloquéalo primero."
+                )
             total_pages = len(doc)
             for page_num in range(total_pages):
                 new_doc = pymupdf.open()
@@ -119,24 +126,29 @@ class PDFToolkit:
 
     @staticmethod
     def split_range(
-        input_path: str | Path,
-        from_page: int,
-        to_page: int,
-        output_path: Optional[str | Path] = None
+        input_path: str | Path, from_page: int, to_page: int, output_path: Optional[str | Path] = None
     ) -> Path:
         """
         Extrae un rango específico de páginas (índices 1-based, ej: página 1 a 3).
         """
         in_p = Path(input_path).resolve()
-        out_p = Path(output_path).resolve() if output_path else in_p.with_stem(f"{in_p.stem}_pag_{from_page}-{to_page}")
+        out_p = (
+            Path(output_path).resolve()
+            if output_path
+            else in_p.with_stem(f"{in_p.stem}_pag_{from_page}-{to_page}")
+        )
         out_p.parent.mkdir(parents=True, exist_ok=True)
 
         with pymupdf.open(str(in_p)) as doc:
             if doc.is_encrypted:
-                raise PermissionError(f"El archivo '{in_p.name}' está protegido con contraseña. Desbloquéalo primero.")
+                raise PermissionError(
+                    f"El archivo '{in_p.name}' está protegido con contraseña. Desbloquéalo primero."
+                )
             total = len(doc)
             if from_page < 1 or to_page > total or from_page > to_page:
-                raise ValueError(f"Rango inválido: {from_page}-{to_page}. El documento tiene {total} páginas.")
+                raise ValueError(
+                    f"Rango inválido: {from_page}-{to_page}. El documento tiene {total} páginas."
+                )
 
             new_doc = pymupdf.open()
             try:
@@ -266,7 +278,9 @@ class PDFToolkit:
 
         with pymupdf.open(str(in_p)) as doc:
             if doc.is_encrypted:
-                raise PermissionError(f"El archivo '{in_p.name}' está protegido con contraseña. Desbloquéalo primero.")
+                raise PermissionError(
+                    f"El archivo '{in_p.name}' está protegido con contraseña. Desbloquéalo primero."
+                )
 
             if mode == "aggressive_150":
                 PDFToolkit._downsample_pdf_images(doc, target_dpi=150, cancel_event=cancel_event)
@@ -279,9 +293,9 @@ class PDFToolkit:
             _safe_save_pdf(
                 doc,
                 out_p,
-                garbage=4,    # Nivel máximo de eliminación de objetos huérfanos/inutilizados
-                deflate=True, # Comprime flujos de datos sin pérdida
-                clean=True    # Sanitiza y optimiza contenido de página
+                garbage=4,  # Nivel máximo de eliminación de objetos huérfanos/inutilizados
+                deflate=True,  # Comprime flujos de datos sin pérdida
+                clean=True,  # Sanitiza y optimiza contenido de página
             )
         return out_p
 
@@ -297,7 +311,9 @@ class PDFToolkit:
         extracted_paths: List[Path] = []
         with pymupdf.open(str(in_p)) as doc:
             if doc.is_encrypted:
-                raise PermissionError(f"El archivo '{in_p.name}' está protegido con contraseña. Desbloquéalo primero.")
+                raise PermissionError(
+                    f"El archivo '{in_p.name}' está protegido con contraseña. Desbloquéalo primero."
+                )
             for page_idx, page in enumerate(doc):
                 image_list = page.get_images(full=True)
                 for img_idx, img in enumerate(image_list):
@@ -306,7 +322,7 @@ class PDFToolkit:
                     image_bytes = base_image["image"]
                     raw_ext = base_image.get("ext", "png")
                     image_ext = "".join(c for c in raw_ext if c.isalnum()) or "png"
-                    
+
                     img_file = out_d / f"img_pag_{page_idx + 1}_{img_idx + 1}.{image_ext}"
                     uid = uuid.uuid4().hex[:8]
                     temp_img = out_d / f".tmp_img_{uid}_{page_idx + 1}_{img_idx + 1}.tmp"
@@ -325,9 +341,7 @@ class PDFToolkit:
 
     @staticmethod
     def rotate_pages(
-        input_path: str | Path,
-        degrees: int = 90,
-        output_path: Optional[str | Path] = None
+        input_path: str | Path, degrees: int = 90, output_path: Optional[str | Path] = None
     ) -> Path:
         """
         Rota todas las páginas del PDF por los grados indicados (90, 180, 270).
@@ -341,7 +355,9 @@ class PDFToolkit:
 
         with pymupdf.open(str(in_p)) as doc:
             if doc.is_encrypted:
-                raise PermissionError(f"El archivo '{in_p.name}' está protegido con contraseña. Desbloquéalo primero.")
+                raise PermissionError(
+                    f"El archivo '{in_p.name}' está protegido con contraseña. Desbloquéalo primero."
+                )
             for page in doc:
                 page.set_rotation((page.rotation + degrees) % 360)
             _safe_save_pdf(doc, out_p)
@@ -352,7 +368,7 @@ class PDFToolkit:
         input_path: str | Path,
         user_password: str,
         owner_password: Optional[str] = None,
-        output_path: Optional[str | Path] = None
+        output_path: Optional[str | Path] = None,
     ) -> Path:
         """
         Protege un PDF con contraseña mediante cifrado AES-256.
@@ -367,16 +383,12 @@ class PDFToolkit:
                 out_p,
                 encryption=pymupdf.PDF_ENCRYPT_AES_256,
                 user_pw=user_password,
-                owner_pw=owner_password or user_password
+                owner_pw=owner_password or user_password,
             )
         return out_p
 
     @staticmethod
-    def unlock(
-        input_path: str | Path,
-        password: str,
-        output_path: Optional[str | Path] = None
-    ) -> Path:
+    def unlock(input_path: str | Path, password: str, output_path: Optional[str | Path] = None) -> Path:
         """
         Elimina la contraseña de un PDF protegido si se proporciona la clave correcta.
         """
@@ -400,7 +412,7 @@ class PDFToolkit:
         output_path: Optional[str | Path] = None,
         font_size: int = 38,
         rotate: int = 45,
-        opacity: float = 0.25
+        opacity: float = 0.25,
     ) -> Path:
         """
         Añade una marca de agua de texto en diagonal en todas las páginas del PDF.
@@ -411,7 +423,9 @@ class PDFToolkit:
 
         with pymupdf.open(str(in_p)) as doc:
             if doc.is_encrypted:
-                raise PermissionError(f"El archivo '{in_p.name}' está protegido con contraseña. Desbloquéalo primero.")
+                raise PermissionError(
+                    f"El archivo '{in_p.name}' está protegido con contraseña. Desbloquéalo primero."
+                )
             for page in doc:
                 rect = page.rect
                 # Center-diagonal anchor point
@@ -422,7 +436,7 @@ class PDFToolkit:
                     fontsize=font_size,
                     color=(0.55, 0.55, 0.55),
                     fill_opacity=opacity,
-                    morph=(p, pymupdf.Matrix(rotate))
+                    morph=(p, pymupdf.Matrix(rotate)),
                 )
             _safe_save_pdf(doc, out_p)
         return out_p
@@ -435,7 +449,7 @@ class PDFToolkit:
         position: str = "bottom-right",
         width: int = 150,
         height: int = 65,
-        output_path: Optional[str | Path] = None
+        output_path: Optional[str | Path] = None,
     ) -> Path:
         """
         Estampa una imagen de firma o sello sobre una página específica del PDF.
@@ -452,7 +466,9 @@ class PDFToolkit:
 
         with pymupdf.open(str(in_p)) as doc:
             if doc.is_encrypted:
-                raise PermissionError(f"El archivo '{in_p.name}' está protegido con contraseña. Desbloquéalo primero.")
+                raise PermissionError(
+                    f"El archivo '{in_p.name}' está protegido con contraseña. Desbloquéalo primero."
+                )
             total = len(doc)
             target_idx = (total - 1) if page_num == -1 else (page_num - 1)
             if target_idx < 0 or target_idx >= total:

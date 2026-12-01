@@ -1,10 +1,12 @@
 # -*- mode: python ; coding: utf-8 -*-
 import os
-from PyInstaller.utils.hooks import collect_all, copy_metadata
 from pathlib import Path
+from PyInstaller.utils.hooks import collect_all, copy_metadata
 
 datas = [
     ('ui_web/index.html', 'ui_web'),
+    ('ui_web/styles', 'ui_web/styles'),
+    ('ui_web/js', 'ui_web/js'),
     ('assets', 'assets'),
 ]
 
@@ -26,13 +28,14 @@ for pkg in ['tqdm', 'numpy', 'jsonschema']:
 binaries = []
 hiddenimports = [
     'win32com.client',
+    'win32process',
+    'win32api',
     'pythoncom',
     'psutil',
     'numpy',
     'openpyxl',
     'pptx',
     'docx',
-    'docx2pdf',
     'pdf2docx',
     'PIL',
     'pillow_heif',
@@ -81,14 +84,14 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='ArchiveConverter',
+    name='DocForge',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
     upx=True,
     console=False,
     disable_windowed_traceback=False,
-    icon='assets/icon.ico'
+    icon='assets/icon.ico',
 )
 
 coll = COLLECT(
@@ -99,5 +102,5 @@ coll = COLLECT(
     strip=False,
     upx=True,
     upx_exclude=[],
-    name='ArchiveConverter',
+    name='DocForge',
 )

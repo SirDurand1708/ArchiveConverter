@@ -1,7 +1,7 @@
-import sys
 import argparse
-import traceback
 import multiprocessing
+import sys
+import traceback
 from pathlib import Path
 from typing import Optional
 
@@ -10,10 +10,10 @@ def _launch_modern_gui(initial_file: Optional[str] = None) -> None:
     """Inicia la interfaz gráfica web moderna con instancia única y logging rotativo."""
     instance_mgr = None
     try:
-        from core.single_instance import SingleInstanceManager
         from core.diagnostics import init_logging, shutdown_logging
-        from ui_web.api import DesktopAPI
+        from core.single_instance import SingleInstanceManager
         from ui_web import run_modern_gui
+        from ui_web.api import DesktopAPI
 
         instance_mgr = SingleInstanceManager()
         forward_args = [initial_file] if initial_file else []
@@ -29,7 +29,7 @@ def _launch_modern_gui(initial_file: Optional[str] = None) -> None:
         raise
     except Exception as exc:
         print(
-            f"[ERROR CRÍTICO] No se pudo iniciar la interfaz gráfica de ArchiveConverter: {exc}",
+            f"[ERROR CRÍTICO] No se pudo iniciar la interfaz gráfica de DocForge: {exc}",
             file=sys.stderr,
         )
         traceback.print_exc(file=sys.stderr)
@@ -42,6 +42,7 @@ def _launch_modern_gui(initial_file: Optional[str] = None) -> None:
                 pass
         try:
             from core.diagnostics import shutdown_logging
+
             shutdown_logging()
         except Exception:
             pass
@@ -58,16 +59,14 @@ def handle_conversion(args, manager):
         print(f"\nArchivo: {input_path.name}")
         if available:
             print(f"Formatos disponibles para convertir: {', '.join(available)}")
-            print(f"\nEjecuta: python main.py \"{args.input_file}\" <formato>")
+            print(f'\nEjecuta: python main.py "{args.input_file}" <formato>')
         else:
             print("[INFO] No hay formatos de conversión registrados para este tipo de archivo aún.")
         return
 
     print(f"\nIniciando conversión de '{input_path.name}' a '{args.target_format}'...")
     result = manager.convert_file(
-        input_path=input_path,
-        target_format=args.target_format,
-        output_path=args.output
+        input_path=input_path, target_format=args.target_format, output_path=args.output
     )
 
     if result.success:
@@ -87,16 +86,27 @@ def main():
 
     # Si se pasa un solo archivo (menú contextual del Explorador de Windows o arrastrar sobre el .exe)
     if len(sys.argv) == 2 and not sys.argv[1].startswith("-"):
-        subcmds = {"gui", "merge", "split", "compress", "extract-images", "rotate", "protect", "unlock", "-h", "--help"}
+        subcmds = {
+            "gui",
+            "merge",
+            "split",
+            "compress",
+            "extract-images",
+            "rotate",
+            "protect",
+            "unlock",
+            "-h",
+            "--help",
+        }
         if sys.argv[1].lower() not in subcmds:
             cand = Path(sys.argv[1])
             if cand.exists() and cand.is_file():
-                if hasattr(sys, 'frozen') or not hasattr(sys.stdin, 'isatty') or not sys.stdin.isatty():
+                if hasattr(sys, "frozen") or not hasattr(sys.stdin, "isatty") or not sys.stdin.isatty():
                     _launch_modern_gui(initial_file=str(cand.resolve()))
                     return
 
     parser = argparse.ArgumentParser(
-        description="ArchiveConverter - Convertidor y caja de herramientas de archivos local y privado."
+        description="DocForge - Convertidor y caja de herramientas de archivos local y privado."
     )
     parser.add_argument(
         "--verify-model",
@@ -108,12 +118,16 @@ def main():
         action="store_true",
         help="Verifica en modo headless que RapidOCR y sus diccionarios/modelos carguen correctamente y sale.",
     )
+    parser.add_argument(
+        "--smoke-gui",
+        action="store_true",
+        help="Verifica que el frontend modular y PyWebView (http_server=True) inicien y cierren limpio.",
+    )
     subparsers = parser.add_subparsers(dest="command", help="Comandos disponibles")
 
     # Subcomando: gui
     parser_gui = subparsers.add_parser("gui", help="Abrir la interfaz gráfica de escritorio")
     parser_gui.add_argument("file", nargs="?", help="Archivo inicial a precargar en la interfaz")
-    parser_gui.add_argument("--legacy", action="store_true", help="Abrir versión clásica CustomTkinter")
 
     # Subcomando: merge
     parser_merge = subparsers.add_parser("merge", help="Unir múltiples archivos PDF en uno solo")
@@ -139,7 +153,9 @@ def main():
     # Subcomando: rotate
     parser_rotate = subparsers.add_parser("rotate", help="Rotar las páginas de un PDF")
     parser_rotate.add_argument("file", help="Ruta del archivo PDF")
-    parser_rotate.add_argument("-d", "--degrees", type=int, default=90, help="Grados de rotación (90, 180, 270)")
+    parser_rotate.add_argument(
+        "-d", "--degrees", type=int, default=90, help="Grados de rotación (90, 180, 270)"
+    )
     parser_rotate.add_argument("-o", "--output", help="Ruta del PDF rotado de salida")
 
     # Subcomando: protect
@@ -164,6 +180,7 @@ def main():
     if getattr(args, "verify_model", False):
         try:
             from core.bg_remover import BackgroundRemover, create_onnx_session
+
             model_path = BackgroundRemover.find_local_model()
             if model_path is None:
                 print(
@@ -184,7 +201,9 @@ def main():
     if getattr(args, "verify_ocr", False):
         try:
             import numpy as np
+
             from core.ocr_engine import OCREngine
+
             engine = OCREngine.get_engine()
             dummy = np.full((64, 64, 3), 255, dtype=np.uint8)
             engine(dummy)
@@ -195,12 +214,23 @@ def main():
             traceback.print_exc(file=sys.stderr)
             sys.exit(1)
 
+    if getattr(args, "smoke_gui", False):
+        try:
+            from ui_web.app import run_modern_gui
+
+            run_modern_gui(smoke_test=True)
+            print("[OK] Smoke test GUI (PyWebView http_server=True) completado.")
+            return
+        except Exception as exc:
+            print(f"[ERROR] Smoke test GUI fallido: {exc}", file=sys.stderr)
+            traceback.print_exc(file=sys.stderr)
+            sys.exit(1)
+
     from core import ConverterManager, PDFToolkit
+
     manager = ConverterManager()
 
     if args.command == "gui":
-        if getattr(args, "legacy", False):
-            print("[AVISO] La interfaz clásica fue retirada; iniciando la interfaz web moderna.", file=sys.stderr)
         _launch_modern_gui(initial_file=args.file)
         return
     elif args.command == "merge":
@@ -243,7 +273,9 @@ def main():
         return
 
     # Si se pasa un archivo sin formato de destino y no estamos en terminal interactivo
-    if not args.target_format and (hasattr(sys, 'frozen') or not hasattr(sys.stdin, 'isatty') or not sys.stdin.isatty()):
+    if not args.target_format and (
+        hasattr(sys, "frozen") or not hasattr(sys.stdin, "isatty") or not sys.stdin.isatty()
+    ):
         _launch_modern_gui(initial_file=args.input_file)
         return
 

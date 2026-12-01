@@ -5,10 +5,10 @@ import threading
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-
 DEFAULT_SETTINGS: Dict[str, Any] = {
     "theme": "dark",
     "default_output_dir": None,
+    "organize_by_format": True,
     "pdf_compression_mode": "balanced",
     "recursive_folder_scan": True,
 }
@@ -18,15 +18,21 @@ _ALLOWED_PDF_MODES = {"balanced", "aggressive_150", "aggressive_96"}
 
 
 class SettingsManager:
-    """Gestiona preferencias de usuario persistentes en %APPDATA%\\ArchiveConverter\\settings.json."""
+    """Gestiona preferencias de usuario persistentes en %APPDATA%\\DocForge\\settings.json."""
 
     _lock = threading.Lock()
+
+    @staticmethod
+    def get_legacy_settings_path() -> Path:
+        appdata = os.environ.get("APPDATA")
+        base = Path(appdata) if appdata else (Path.home() / ".config")
+        return base / "ArchiveConverter" / "settings.json"
 
     @staticmethod
     def get_settings_path() -> Path:
         appdata = os.environ.get("APPDATA")
         base = Path(appdata) if appdata else (Path.home() / ".config")
-        return base / "ArchiveConverter" / "settings.json"
+        return base / "DocForge" / "settings.json"
 
     @classmethod
     def _sanitize(cls, raw: Dict[str, Any]) -> Dict[str, Any]:
@@ -42,6 +48,9 @@ class SettingsManager:
         if out_dir is None or (isinstance(out_dir, str) and out_dir.strip()):
             merged["default_output_dir"] = out_dir.strip() if isinstance(out_dir, str) else None
 
+        if isinstance(raw.get("organize_by_format"), bool):
+            merged["organize_by_format"] = raw["organize_by_format"]
+
         pdf_mode = raw.get("pdf_compression_mode")
         if pdf_mode in _ALLOWED_PDF_MODES:
             merged["pdf_compression_mode"] = pdf_mode
@@ -52,10 +61,45 @@ class SettingsManager:
         return merged
 
     @classmethod
-    def load(cls, path: Optional[Path] = None) -> Dict[str, Any]:
+    def _write_atomic(cls, target: Path, sanitized: Dict[str, Any]) -> None:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp_path: Optional[Path] = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=str(target.parent),
+                prefix=".tmp_settings_",
+                suffix=".json",
+                delete=False,
+            ) as tmp_f:
+                tmp_path = Path(tmp_f.name)
+                json.dump(sanitized, tmp_f, indent=2, ensure_ascii=False)
+                tmp_f.flush()
+                os.fsync(tmp_f.fileno())
+            os.replace(str(tmp_path), str(target))
+        finally:
+            if tmp_path is not None and tmp_path.exists():
+                try:
+                    tmp_path.unlink()
+                except OSError:
+                    pass
+
+    @classmethod
+    def load(cls, path: Optional[Path] = None, legacy_path: Optional[Path] = None) -> Dict[str, Any]:
         target = Path(path) if path else cls.get_settings_path()
+        legacy = Path(legacy_path) if legacy_path else cls.get_legacy_settings_path()
         with cls._lock:
             if not target.is_file():
+                # Migración no destructiva desde ArchiveConverter si existe
+                if (path is None or legacy_path is not None) and legacy.is_file():
+                    try:
+                        data = json.loads(legacy.read_text(encoding="utf-8"))
+                        sanitized = cls._sanitize(data)
+                        cls._write_atomic(target, sanitized)
+                        return sanitized
+                    except Exception:
+                        return dict(DEFAULT_SETTINGS)
                 return dict(DEFAULT_SETTINGS)
             try:
                 data = json.loads(target.read_text(encoding="utf-8"))
@@ -77,28 +121,5 @@ class SettingsManager:
             if isinstance(partial_updates, dict):
                 current.update(partial_updates)
             sanitized = cls._sanitize(current)
-
-            target.parent.mkdir(parents=True, exist_ok=True)
-            tmp_path: Optional[Path] = None
-            try:
-                with tempfile.NamedTemporaryFile(
-                    mode="w",
-                    encoding="utf-8",
-                    dir=str(target.parent),
-                    prefix=".tmp_settings_",
-                    suffix=".json",
-                    delete=False,
-                ) as tmp_f:
-                    tmp_path = Path(tmp_f.name)
-                    json.dump(sanitized, tmp_f, indent=2, ensure_ascii=False)
-                    tmp_f.flush()
-                    os.fsync(tmp_f.fileno())
-                os.replace(str(tmp_path), str(target))
-            finally:
-                if tmp_path is not None and tmp_path.exists():
-                    try:
-                        tmp_path.unlink()
-                    except OSError:
-                        pass
-
+            cls._write_atomic(target, sanitized)
             return sanitized

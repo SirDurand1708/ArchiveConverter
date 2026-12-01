@@ -1,15 +1,16 @@
-import unittest
-from pathlib import Path
 import tempfile
 import threading
 import time
+import unittest
+from pathlib import Path
 from unittest.mock import patch
+
 from PIL import Image
 
-from core import BackgroundRemover, PDFToolkit, ConverterManager
-from core.pdf_tools import create_isolated_temp_file, _safe_save_pdf
+from core import BackgroundRemover
 from core.office_converter import OFFICE_COM_LOCK
-from ui_web.api import DesktopAPI, TEMP_FOLDER
+from core.pdf_tools import _safe_save_pdf, create_isolated_temp_file
+from ui_web.api import DesktopAPI
 
 
 class TestStabilityAndConcurrency(unittest.TestCase):
@@ -27,6 +28,7 @@ class TestStabilityAndConcurrency(unittest.TestCase):
 
         # Create sample PDF
         import pymupdf
+
         cls.sample_pdf = cls.test_dir / "sample_stab.pdf"
         doc = pymupdf.open()
         p = doc.new_page()
@@ -73,6 +75,7 @@ class TestStabilityAndConcurrency(unittest.TestCase):
         f1 = self.test_dir / "batch_sheet_1.xlsx"
         f2 = self.test_dir / "batch_sheet_2.xlsx"
         import openpyxl
+
         for f in (f1, f2):
             wb = openpyxl.Workbook()
             ws = wb.active
@@ -91,6 +94,7 @@ class TestStabilityAndConcurrency(unittest.TestCase):
     def test_bg_remover_missing_module_error(self):
         """Verifica que cuando onnxruntime no está instalado, create_onnx_session levante un error descriptivo."""
         from core.bg_remover import BackgroundRemovalError, create_onnx_session
+
         with patch.dict("sys.modules", {"onnxruntime": None}):
             with self.assertRaises(BackgroundRemovalError) as ctx:
                 create_onnx_session(self.test_dir / "dummy.onnx")
@@ -109,6 +113,7 @@ class TestStabilityAndConcurrency(unittest.TestCase):
     def test_bg_remover_session_initialization_failure(self):
         """Verifica que si la sesión de onnxruntime falla al inicializar, capture el error detallado."""
         from core.bg_remover import BackgroundRemovalError, create_onnx_session
+
         fake_ort = unittest.mock.MagicMock()
         fake_ort.InferenceSession.side_effect = Exception("Fallo de motor ONNX")
         with patch.dict("sys.modules", {"onnxruntime": fake_ort}):
@@ -120,6 +125,7 @@ class TestStabilityAndConcurrency(unittest.TestCase):
     def test_get_session_raises_descriptive_error_on_failure(self):
         """Verifica que create_onnx_session levante error detallado si InferenceSession falla."""
         from core.bg_remover import BackgroundRemovalError, create_onnx_session
+
         fake_ort = unittest.mock.MagicMock()
         fake_ort.InferenceSession.side_effect = Exception("DirectML engine allocation failure")
         with patch.dict("sys.modules", {"onnxruntime": fake_ort}):
@@ -156,26 +162,10 @@ class TestStabilityAndConcurrency(unittest.TestCase):
         self.assertEqual(p2.name, "documento.pdf")
         self.assertNotEqual(p1.parent, p2.parent)
 
-    def test_load_dropped_base64_concurrent_isolation(self):
-        """Verifica que múltiples archivos arrastrados con el mismo nombre se aíslen en carpetas UUID distintas."""
-        api = DesktopAPI()
-        dummy_b64 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
-        
-        info1 = api.load_dropped_base64("reporte.png", dummy_b64)
-        info2 = api.load_dropped_base64("reporte.png", dummy_b64)
-
-        self.assertIsNotNone(info1)
-        self.assertIsNotNone(info2)
-        self.assertEqual(info1["name"], "reporte.png")
-        self.assertEqual(info2["name"], "reporte.png")
-        # Las rutas absolutas deben ser diferentes gracias al aislamiento por UUID
-        self.assertNotEqual(info1["path"], info2["path"])
-        self.assertTrue(Path(info1["path"]).exists())
-        self.assertTrue(Path(info2["path"]).exists())
-
     def test_safe_save_pdf_atomic_replace(self):
         """Verifica que _safe_save_pdf realice escritura atómica con archivo temporal UUID y no deje residuos."""
         import pymupdf
+
         doc = pymupdf.open(str(self.sample_pdf))
         out_target = self.output_dir / "atomic_saved.pdf"
         res = _safe_save_pdf(doc, out_target)
@@ -204,6 +194,7 @@ class TestStabilityAndConcurrency(unittest.TestCase):
 
         batch_out = self.output_dir / "batch_collision_test"
         import shutil
+
         shutil.rmtree(batch_out, ignore_errors=True)
         batch_out.mkdir(exist_ok=True)
 
@@ -221,6 +212,7 @@ class TestStabilityAndConcurrency(unittest.TestCase):
     def test_main_ui_web_failure_logs_to_stderr_and_exits_cleanly(self):
         """Verifica que main._launch_modern_gui capture errores de ui_web, loguee a stderr y salga con sys.exit(1)."""
         import io
+
         import main as app_main
 
         stderr_buf = io.StringIO()
@@ -237,6 +229,7 @@ class TestStabilityAndConcurrency(unittest.TestCase):
     def test_bg_remover_offline_missing_model_message(self):
         """Verifica que si el modelo ONNX no existe localmente, devuelva mensaje claro y MODEL_MISSING."""
         from core.bg_remover import BackgroundRemovalError
+
         with patch.object(BackgroundRemover, "find_local_model", return_value=None):
             with patch.object(BackgroundRemover, "_is_offline", return_value=True):
                 status = BackgroundRemover.check_model_availability()
@@ -252,6 +245,7 @@ class TestStabilityAndConcurrency(unittest.TestCase):
     def test_bg_remover_finds_local_model_in_u2net_home(self):
         """Verifica que find_local_model detecte modelos ONNX en U2NET_HOME."""
         import os
+
         with tempfile.TemporaryDirectory() as tmpdir:
             model_file = Path(tmpdir) / "u2net.onnx"
             model_file.write_bytes(b"dummy-onnx-weights")
@@ -268,6 +262,7 @@ class TestStabilityAndConcurrency(unittest.TestCase):
         recorded_max_workers = []
 
         import concurrent.futures
+
         original_executor = concurrent.futures.ThreadPoolExecutor
 
         def spy_executor(*args, **kwargs):
@@ -278,9 +273,15 @@ class TestStabilityAndConcurrency(unittest.TestCase):
             with patch.object(
                 BackgroundRemover,
                 "remove_background_structured",
-                side_effect=lambda inp, output_path=None, **kw: {"ok": True, "output_path": str(output_path or inp), "downscaled": False},
+                side_effect=lambda inp, output_path=None, **kw: {
+                    "ok": True,
+                    "output_path": str(output_path or inp),
+                    "downscaled": False,
+                },
             ):
-                res = api.remove_batch_bg([str(self.sample_img), str(self.sample_img)], output_dir=str(self.output_dir))
+                res = api.remove_batch_bg(
+                    [str(self.sample_img), str(self.sample_img)], output_dir=str(self.output_dir)
+                )
 
         self.assertEqual(recorded_max_workers, [1])
         self.assertEqual(res["total"], 2)
@@ -291,19 +292,17 @@ class TestStabilityAndConcurrency(unittest.TestCase):
     def test_sanitize_windows_reserved_device_names(self):
         """Verifica que nombres reservados de Windows (CON, PRN, AUX, NUL, COM1-9, LPT1-9) sean renombrados."""
         from ui_web.api import sanitize_filename
+
         for reserved in ("CON.png", "prn.pdf", "AUX", "nul.txt", "COM1.docx", "lpt9.jpg"):
             sanitized = sanitize_filename(reserved)
-            self.assertTrue(sanitized.startswith("safe_"), f"No se sanitizó el nombre reservado: {reserved} -> {sanitized}")
+            self.assertTrue(
+                sanitized.startswith("safe_"),
+                f"No se sanitizó el nombre reservado: {reserved} -> {sanitized}",
+            )
 
-        # También verificar en create_temp_path y load_dropped_base64
+        # También verificar en create_temp_path
         temp_p = DesktopAPI.create_temp_path("CON.png")
         self.assertEqual(temp_p.name, "safe_CON.png")
-
-        api = DesktopAPI()
-        dummy_b64 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
-        info = api.load_dropped_base64("NUL.png", dummy_b64)
-        self.assertIsNotNone(info)
-        self.assertEqual(info["name"], "safe_NUL.png")
 
     def test_safe_evaluate_js_survives_closed_or_busy_window(self):
         """Verifica que _safe_evaluate_js capture excepciones si la ventana PyWebView está cerrada u ocupada."""
@@ -319,6 +318,7 @@ class TestStabilityAndConcurrency(unittest.TestCase):
     def test_terminate_orphaned_com_pid(self):
         """Verifica que _terminate_orphaned_pid liquide procesos COM huérfanos vía psutil."""
         from core.office_converter import _terminate_orphaned_pid
+
         mock_proc = unittest.mock.MagicMock()
         mock_proc.is_running.return_value = True
 

@@ -8,7 +8,6 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Optional
 
-
 _LOG_LOCK = threading.Lock()
 _LOGGER_INITIALIZED = False
 
@@ -16,7 +15,7 @@ _LOGGER_INITIALIZED = False
 def get_log_file_path() -> Path:
     local_appdata = os.environ.get("LOCALAPPDATA")
     base = Path(local_appdata) if local_appdata else (Path.home() / ".local" / "share")
-    return base / "ArchiveConverter" / "logs" / "app.log"
+    return base / "DocForge" / "logs" / "app.log"
 
 
 def init_logging(is_primary: bool = True, log_path: Optional[Path] = None) -> logging.Logger:
@@ -25,7 +24,7 @@ def init_logging(is_primary: bool = True, log_path: Optional[Path] = None) -> lo
     para evitar PermissionError durante la rotación en Windows.
     """
     global _LOGGER_INITIALIZED
-    logger = logging.getLogger("ArchiveConverter")
+    logger = logging.getLogger("DocForge")
     logger.setLevel(logging.INFO)
 
     if not is_primary:
@@ -80,10 +79,10 @@ def sanitize_log_text(text: str) -> str:
 
 
 def shutdown_logging() -> None:
-    """Cierra y libera handlers de ArchiveConverter (útil en tests y apagado limpio)."""
+    """Cierra y libera handlers de DocForge (útil en tests y apagado limpio)."""
     global _LOGGER_INITIALIZED
     with _LOG_LOCK:
-        logger = logging.getLogger("ArchiveConverter")
+        logger = logging.getLogger("DocForge")
         for h in list(logger.handlers):
             try:
                 h.close()
@@ -103,7 +102,7 @@ def export_diagnostic_report(
     if output_path is None:
         desktop = Path.home() / "Desktop"
         dest_dir = desktop if desktop.is_dir() else Path.home()
-        output_path = dest_dir / "ArchiveConverter_diagnostico.txt"
+        output_path = dest_dir / "DocForge_diagnostico.txt"
     else:
         output_path = Path(output_path)
 
@@ -112,14 +111,16 @@ def export_diagnostic_report(
     mem_info = "no disponible"
     try:
         import psutil
+
         vm = psutil.virtual_memory()
-        mem_info = f"total={vm.total // (1024 ** 2)} MB, disponible={vm.available // (1024 ** 2)} MB ({vm.percent}% usado)"
+        mem_info = f"total={vm.total // (1024**2)} MB, disponible={vm.available // (1024**2)} MB ({vm.percent}% usado)"
     except Exception:
         pass
 
     ai_status = "desconocido"
     try:
         from .bg_remover import BackgroundRemover
+
         st = BackgroundRemover.check_model_availability()
         ai_status = f"available={st.get('available')}, offline={st.get('offline')}"
     except Exception as err:
@@ -136,7 +137,7 @@ def export_diagnostic_report(
         tail_lines = ["<Sin registros previos en app.log>"]
 
     report = [
-        "=== ArchiveConverter Diagnostic Report ===",
+        "=== DocForge Diagnostic Report ===",
         f"App Version: {app_version}",
         f"OS: {platform.system()} {platform.release()} ({platform.machine()})",
         f"Python: {platform.python_version()}",

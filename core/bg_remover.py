@@ -424,32 +424,38 @@ def _worker_loop(req_queue: Any, res_queue: Any, model_path_str: str) -> None:
             )
             res_queue.put(result)
         except BackgroundRemovalError as err:
-            res_queue.put({
-                "ok": False,
-                "output_path": None,
-                "width": None,
-                "height": None,
-                "error_code": err.error_code,
-                "message": err.message,
-            })
+            res_queue.put(
+                {
+                    "ok": False,
+                    "output_path": None,
+                    "width": None,
+                    "height": None,
+                    "error_code": err.error_code,
+                    "message": err.message,
+                }
+            )
         except MemoryError as err:
-            res_queue.put({
-                "ok": False,
-                "output_path": None,
-                "width": None,
-                "height": None,
-                "error_code": "PROCESSING_ERROR",
-                "message": f"Memoria insuficiente durante inferencia ONNX: {err}",
-            })
+            res_queue.put(
+                {
+                    "ok": False,
+                    "output_path": None,
+                    "width": None,
+                    "height": None,
+                    "error_code": "PROCESSING_ERROR",
+                    "message": f"Memoria insuficiente durante inferencia ONNX: {err}",
+                }
+            )
         except Exception as err:
-            res_queue.put({
-                "ok": False,
-                "output_path": None,
-                "width": None,
-                "height": None,
-                "error_code": "PROCESSING_ERROR",
-                "message": f"Error inesperado en worker IA: {err}",
-            })
+            res_queue.put(
+                {
+                    "ok": False,
+                    "output_path": None,
+                    "width": None,
+                    "height": None,
+                    "error_code": "PROCESSING_ERROR",
+                    "message": f"Error inesperado en worker IA: {err}",
+                }
+            )
 
 
 class BackgroundRemover:
@@ -502,6 +508,7 @@ class BackgroundRemover:
         dirs.append(Path.home() / ".u2net")
         local_appdata = os.environ.get("LOCALAPPDATA")
         if local_appdata:
+            dirs.append(Path(local_appdata) / "DocForge" / "models")
             dirs.append(Path(local_appdata) / "ArchiveConverter" / "models")
         return dirs
 
@@ -606,9 +613,7 @@ class BackgroundRemover:
             "available": False,
             "model_path": None,
             "offline": offline,
-            "message": (
-                f"Modelo de IA ({model_name}.onnx) no disponible localmente en el entorno portable."
-            ),
+            "message": (f"Modelo de IA ({model_name}.onnx) no disponible localmente en el entorno portable."),
         }
 
     @classmethod
@@ -744,8 +749,10 @@ class BackgroundRemover:
             )
 
         explicit_out: Optional[Path] = Path(output_path).resolve() if output_path else None
-        dest_dir = explicit_out.parent if explicit_out is not None else (
-            Path(output_dir).resolve() if output_dir else in_p.parent
+        dest_dir = (
+            explicit_out.parent
+            if explicit_out is not None
+            else (Path(output_dir).resolve() if output_dir else in_p.parent)
         )
         cls._validate_output_dir_writable(dest_dir)
 
@@ -770,11 +777,13 @@ class BackgroundRemover:
                 cls._in_flight = True
                 proc, req_q, res_q = cls._ensure_worker_locked(model_path)
 
-            req_q.put((
-                str(in_p),
-                str(dest_dir),
-                str(explicit_out) if explicit_out is not None else None,
-            ))
+            req_q.put(
+                (
+                    str(in_p),
+                    str(dest_dir),
+                    str(explicit_out) if explicit_out is not None else None,
+                )
+            )
 
             deadline = time.monotonic() + cls.WORKER_TIMEOUT_SECONDS
             result = None

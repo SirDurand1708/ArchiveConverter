@@ -3,12 +3,10 @@ import json
 import sys
 import threading
 import time
-from pathlib import Path
 from typing import Callable, List, Optional
 
-
-DEFAULT_MUTEX_NAME = r"Local\ArchiveConverterSingleInstanceMutex"
-DEFAULT_PIPE_NAME = r"\\.\pipe\ArchiveConverterIPC"
+DEFAULT_MUTEX_NAME = r"Local\DocForgeSingleInstanceMutex"
+DEFAULT_PIPE_NAME = r"\\.\pipe\DocForgeIPC"
 
 _ERROR_ALREADY_EXISTS = 183
 _PIPE_ACCESS_INBOUND = 0x00000001
@@ -83,7 +81,7 @@ class SingleInstanceManager:
         self._server_thread = threading.Thread(
             target=self._pipe_server_loop,
             daemon=True,
-            name="ArchiveConverter-IPC-Server",
+            name="DocForge-IPC-Server",
         )
         self._server_thread.start()
 
@@ -103,7 +101,9 @@ class SingleInstanceManager:
 
         kernel32 = ctypes.windll.kernel32
         kernel32.CreateFileW.restype = ctypes.c_void_p
-        payload = json.dumps({"files": [str(a) for a in args], "activate": True}, ensure_ascii=False).encode("utf-8")
+        payload = json.dumps({"files": [str(a) for a in args], "activate": True}, ensure_ascii=False).encode(
+            "utf-8"
+        )
 
         deadline = time.monotonic() + timeout
         delay = 0.05

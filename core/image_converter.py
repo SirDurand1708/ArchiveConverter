@@ -1,16 +1,20 @@
 from pathlib import Path
-from typing import Set, Optional, Tuple
+from typing import Optional, Set, Tuple
+
 from PIL import Image
+
 from .base import BaseConverter
 
 # Soporte perezoso (lazy) para fotos de iPhone (.heic, .heif) para acelerar el inicio
 _heif_initialized = False
+
 
 def _ensure_heif_support():
     global _heif_initialized
     if not _heif_initialized:
         try:
             import pillow_heif
+
             pillow_heif.register_heif_opener()
             _heif_initialized = True
         except ImportError:
@@ -24,11 +28,19 @@ class ImageConverter(BaseConverter):
     """
 
     INPUTS: Set[str] = {
-        ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff", ".tif", ".gif", ".ico", ".heic", ".heif"
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".webp",
+        ".bmp",
+        ".tiff",
+        ".tif",
+        ".gif",
+        ".ico",
+        ".heic",
+        ".heif",
     }
-    OUTPUTS: Set[str] = {
-        ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff", ".ico", ".pdf"
-    }
+    OUTPUTS: Set[str] = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff", ".ico", ".pdf"}
 
     @property
     def supported_inputs(self) -> Set[str]:
@@ -39,12 +51,7 @@ class ImageConverter(BaseConverter):
         return self.OUTPUTS
 
     def _do_convert(
-        self,
-        input_path: Path,
-        output_path: Path,
-        target_ext: str,
-        quality: int = 95,
-        **kwargs
+        self, input_path: Path, output_path: Path, target_ext: str, quality: int = 95, **kwargs
     ) -> Path:
         if input_path.suffix.lower() in {".heic", ".heif"}:
             _ensure_heif_support()
@@ -65,7 +72,7 @@ class ImageConverter(BaseConverter):
                         img = background
                     elif img.mode != "RGB":
                         img = img.convert("RGB")
-                
+
                 # Parámetros según formato
                 if out_ext in {".jpg", ".jpeg", ".webp"}:
                     save_kwargs["quality"] = quality
@@ -87,7 +94,7 @@ class ImageConverter(BaseConverter):
         input_path: str | Path,
         output_path: Optional[str | Path] = None,
         max_size_kb: Optional[int] = None,
-        target_quality: int = 80
+        target_quality: int = 80,
     ) -> Tuple[Path, int, int]:
         """
         Comprime una imagen reduciendo su peso.
@@ -104,7 +111,11 @@ class ImageConverter(BaseConverter):
         if out_ext in {".heic", ".heif", ".bmp", ".tiff", ".tif"}:
             out_ext = ".jpg"  # Formato óptimo para compresión
 
-        out_p = Path(output_path).resolve() if output_path else in_p.with_stem(f"{in_p.stem}_comprimido").with_suffix(out_ext)
+        out_p = (
+            Path(output_path).resolve()
+            if output_path
+            else in_p.with_stem(f"{in_p.stem}_comprimido").with_suffix(out_ext)
+        )
         out_p.parent.mkdir(parents=True, exist_ok=True)
 
         if in_p.suffix.lower() in {".heic", ".heif"}:

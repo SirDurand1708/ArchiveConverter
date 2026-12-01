@@ -1,1037 +1,70 @@
 <!DOCTYPE html>
-<html lang="es" class="dark">
+<html lang="es" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ArchiveConverter</title>
-  <style>
-    :root {
-      --bg-base: #090d16;
-      --bg-sidebar: #0f172a;
-      --bg-card: #131c31;
-      --bg-card-hover: #17223b;
-      --bg-dropzone: rgba(30, 41, 59, 0.4);
-      --border: rgba(148, 163, 184, 0.12);
-      --border-focus: #3b82f6;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --primary-glow: rgba(37, 99, 235, 0.25);
-      --success: #10b981;
-      --danger: #ef4444;
-      --warning: #f59e0b;
-      --card-radius: 14px;
-      --btn-radius: 10px;
-    }
-
-    html.light {
-      --bg-base: #f8fafc;
-      --bg-sidebar: #ffffff;
-      --bg-card: #ffffff;
-      --bg-card-hover: #f1f5f9;
-      --bg-dropzone: rgba(241, 245, 249, 0.6);
-      --border: rgba(15, 23, 42, 0.08);
-      --border-focus: #2563eb;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --primary-glow: rgba(37, 99, 235, 0.15);
-      --success: #10b981;
-      --danger: #ef4444;
-      --warning: #f59e0b;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-      -webkit-user-select: none;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", Inter, Roboto, sans-serif;
-    }
-
-    body {
-      background: var(--bg-base);
-      color: var(--text-main);
-      height: 100vh;
-      overflow: hidden;
-      display: flex;
-    }
-
-    /* ================= Sidebar ================= */
-    .sidebar {
-      width: 250px;
-      min-width: 250px;
-      background: var(--bg-sidebar);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      padding: 24px 16px;
-      justify-content: space-between;
-      transition: all 0.2s ease;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 0 8px 24px 8px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .brand-icon {
-      width: 36px;
-      height: 36px;
-      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: white;
-      box-shadow: 0 4px 12px var(--primary-glow);
-    }
-
-    .brand-text h1 {
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: -0.3px;
-    }
-
-    .brand-text span {
-      font-size: 11px;
-      color: var(--text-muted);
-      font-weight: 500;
-    }
-
-    .nav-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-top: 20px;
-      flex: 1;
-    }
-
-    .nav-item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 14px;
-      border-radius: var(--btn-radius);
-      color: var(--text-muted);
-      font-size: 13.5px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      background: transparent;
-      border: 1px solid transparent;
-      position: relative;
-    }
-
-    .nav-item svg {
-      width: 18px;
-      height: 18px;
-      stroke-width: 2;
-    }
-
-    .nav-item:hover {
-      background: var(--bg-card-hover);
-      color: var(--text-main);
-    }
-
-    .nav-item.active {
-      background: var(--primary);
-      color: #ffffff;
-      box-shadow: 0 4px 14px var(--primary-glow);
-    }
-
-    .badge-pill {
-      margin-left: auto;
-      background: rgba(59, 130, 246, 0.2);
-      color: #3b82f6;
-      border-radius: 12px;
-      padding: 2px 8px;
-      font-size: 11px;
-      font-weight: 700;
-    }
-
-    .sidebar-footer {
-      border-top: 1px solid var(--border);
-      padding-top: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .theme-toggle-btn {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 9px 12px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--btn-radius);
-      color: var(--text-muted);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .theme-toggle-btn:hover {
-      background: var(--bg-card-hover);
-      color: var(--text-main);
-    }
-
-    /* ================= Main Content Area ================= */
-    .main-viewport {
-      flex: 1;
-      height: 100vh;
-      overflow-y: auto;
-      padding: 32px 40px;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-    }
-
-    .tab-content {
-      display: none;
-      flex-direction: column;
-      gap: 20px;
-      animation: fadeIn 0.25s ease-out;
-      max-width: 860px;
-      width: 100%;
-      margin: 0 auto;
-    }
-
-    .tab-content.active {
-      display: flex;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* ================= Headers ================= */
-    .view-header {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      margin-bottom: 8px;
-    }
-
-    .view-header h2 {
-      font-size: 24px;
-      font-weight: 700;
-      letter-spacing: -0.5px;
-    }
-
-    .view-header p {
-      font-size: 13.5px;
-      color: var(--text-muted);
-    }
-
-    /* ================= DropZone ================= */
-    .dropzone {
-      border: 2px dashed var(--border);
-      background: var(--bg-dropzone);
-      border-radius: var(--card-radius);
-      padding: 38px 20px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      position: relative;
-    }
-
-    .dropzone:hover, .dropzone.dragover, .card.dragover {
-      border-color: #3b82f6 !important;
-      background: rgba(37, 99, 235, 0.12) !important;
-      box-shadow: 0 0 20px rgba(59, 130, 246, 0.2);
-      transform: scale(0.998);
-    }
-
-    .dropzone-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
-      background: rgba(59, 130, 246, 0.12);
-      color: #3b82f6;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 14px;
-      pointer-events: none;
-    }
-
-    .dropzone-icon svg {
-      width: 24px;
-      height: 24px;
-      stroke-width: 2;
-    }
-
-    .dropzone h3 {
-      font-size: 15px;
-      font-weight: 600;
-      margin-bottom: 4px;
-      pointer-events: none;
-    }
-
-    .dropzone p {
-      font-size: 12.5px;
-      color: var(--text-muted);
-      margin-bottom: 16px;
-      pointer-events: none;
-    }
-
-    .btn-browse {
-      background: var(--primary);
-      color: white;
-      border: none;
-      padding: 9px 20px;
-      border-radius: var(--btn-radius);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      box-shadow: 0 4px 12px var(--primary-glow);
-      transition: all 0.15s ease;
-      pointer-events: none;
-    }
-
-    .btn-browse:hover {
-      background: var(--primary-hover);
-    }
-
-    /* ================= File Card & Options ================= */
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--card-radius);
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-      transition: all 0.2s ease;
-    }
-
-    .file-pill {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px;
-      background: var(--bg-dropzone);
-      border-radius: 10px;
-      border: 1px solid var(--border);
-    }
-
-    .file-pill-left {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      overflow: hidden;
-    }
-
-    .thumbnail-preview {
-      width: 52px;
-      height: 52px;
-      border-radius: 8px;
-      object-fit: cover;
-      border: 1px solid var(--border);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
-      background: var(--bg-base);
-      flex-shrink: 0;
-    }
-
-    .file-badge {
-      padding: 4px 8px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: 800;
-      text-transform: uppercase;
-      background: #3b82f6;
-      color: white;
-      letter-spacing: 0.5px;
-      flex-shrink: 0;
-    }
-
-    .file-badge.badge-pdf { background: #ef4444; }
-    .file-badge.badge-docx, .file-badge.badge-doc { background: #2563eb; }
-    .file-badge.badge-xlsx, .file-badge.badge-xls { background: #10b981; }
-    .file-badge.badge-pptx, .file-badge.badge-ppt { background: #f97316; }
-    .file-badge.badge-img { background: #8b5cf6; }
-    .file-badge.badge-heic { background: #ec4899; }
-
-    .file-name {
-      font-size: 14px;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 360px;
-    }
-
-    .file-size {
-      font-size: 12px;
-      color: var(--text-muted);
-      font-weight: 500;
-    }
-
-    .options-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-      align-items: center;
-    }
-
-    .field-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .field-label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    select, input[type="text"], input[type="password"] {
-      width: 100%;
-      background: var(--bg-base);
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 13.5px;
-      outline: none;
-      transition: border 0.15s ease;
-    }
-
-    select:focus, input:focus {
-      border-color: var(--border-focus);
-    }
-
-    .btn-action-primary {
-      width: 100%;
-      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
-      color: white;
-      border: none;
-      padding: 13px;
-      border-radius: var(--btn-radius);
-      font-size: 14.5px;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      transition: all 0.15s ease;
-      box-shadow: 0 4px 16px var(--primary-glow);
-    }
-
-    .btn-action-primary:hover:not(:disabled) {
-      filter: brightness(1.1);
-      transform: translateY(-1px);
-    }
-
-    .btn-action-primary:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-      filter: none;
-      transform: none;
-    }
-
-    .btn-ai-magic {
-      width: 100%;
-      background: linear-gradient(135deg, #8b5cf6, #ec4899);
-      color: white;
-      border: none;
-      padding: 12px;
-      border-radius: var(--btn-radius);
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: all 0.15s ease;
-      box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3);
-    }
-
-    .btn-ai-magic:hover:not(:disabled) {
-      filter: brightness(1.1);
-      transform: translateY(-1px);
-    }
-
-    .btn-danger-pill {
-      color: var(--danger) !important;
-      border-color: rgba(239, 68, 68, 0.35) !important;
-    }
-
-    .btn-danger-pill:hover {
-      background: rgba(239, 68, 68, 0.15) !important;
-      border-color: var(--danger) !important;
-    }
-
-    /* ================= Progress Bars ================= */
-    .progress-container {
-      display: none;
-      flex-direction: column;
-      gap: 6px;
-      width: 100%;
-      margin-top: 4px;
-      animation: fadeIn 0.2s ease;
-    }
-
-    .progress-label-wrap {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-
-    .progress-bar-track {
-      height: 8px;
-      background: var(--bg-dropzone);
-      border-radius: 6px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-    }
-
-    .progress-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #3b82f6, #60a5fa, #8b5cf6);
-      background-size: 200% 100%;
-      animation: progressStripes 1.5s linear infinite;
-      border-radius: 6px;
-      transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .progress-indeterminate .progress-bar-fill {
-      width: 100%;
-      animation: progressIndeterminate 1.8s ease-in-out infinite;
-    }
-
-    @keyframes progressStripes {
-      0% { background-position: 100% 0; }
-      100% { background-position: -100% 0; }
-    }
-
-    @keyframes progressIndeterminate {
-      0% { transform: translateX(-100%); }
-      50% { transform: translateX(0); }
-      100% { transform: translateX(100%); }
-    }
-
-    /* ================= Status / Result Banner ================= */
-    .status-banner {
-      display: none;
-      padding: 14px 18px;
-      border-radius: 10px;
-      font-size: 13.5px;
-      font-weight: 500;
-      align-items: center;
-      justify-content: space-between;
-      animation: fadeIn 0.2s ease;
-    }
-
-    .status-banner.success {
-      display: flex;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      color: #10b981;
-    }
-
-    .status-banner.error {
-      display: flex;
-      background: rgba(239, 68, 68, 0.12);
-      border: 1px solid rgba(239, 68, 68, 0.3);
-      color: #ef4444;
-    }
-
-    .status-actions {
-      display: flex;
-      gap: 8px;
-    }
-
-    .btn-secondary {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      padding: 7px 14px;
-      border-radius: 6px;
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .btn-secondary:hover {
-      background: var(--bg-card-hover);
-    }
-
-    /* ================= PDF Tools Submenu (Fixed Scrollbar) ================= */
-    .tools-nav {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-    }
-
-    .tools-nav::-webkit-scrollbar {
-      display: none;
-    }
-
-    .tool-tab-btn {
-      padding: 8px 14px;
-      border-radius: 8px;
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--text-muted);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.15s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .tool-tab-btn:hover {
-      color: var(--text-main);
-      background: var(--bg-card-hover);
-    }
-
-    .tool-tab-btn.active {
-      background: var(--bg-card);
-      color: var(--primary);
-      border-color: rgba(59, 130, 246, 0.3);
-      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
-    }
-
-    .tool-panel {
-      display: none;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .tool-panel.active {
-      display: flex;
-    }
-
-    /* ================= Interactive PDF Merge List ================= */
-    .merge-list-container {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      max-height: 280px;
-      overflow-y: auto;
-      padding: 4px;
-    }
-
-    .merge-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 14px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      transition: background 0.15s ease;
-    }
-
-    .merge-item:hover {
-      background: var(--bg-card-hover);
-    }
-
-    .merge-item-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      overflow: hidden;
-    }
-
-    .merge-item-order {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
-      background: var(--bg-dropzone);
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
-      font-weight: 800;
-      color: var(--text-muted);
-      flex-shrink: 0;
-    }
-
-    .merge-item-name {
-      font-size: 13px;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 360px;
-    }
-
-    .merge-item-meta {
-      font-size: 11.5px;
-      color: var(--text-muted);
-    }
-
-    .merge-item-actions {
-      display: flex;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .btn-icon {
-      width: 28px;
-      height: 28px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--bg-base);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      color: var(--text-muted);
-      cursor: pointer;
-      font-size: 12px;
-      font-weight: bold;
-      transition: all 0.15s ease;
-    }
-
-    .btn-icon:hover {
-      color: var(--text-main);
-      border-color: var(--border-focus);
-    }
-
-    .btn-icon.danger:hover {
-      color: var(--danger);
-      border-color: var(--danger);
-    }
-
-    /* ================= Toast Notification System ================= */
-    .toast-container {
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      z-index: 9999;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      pointer-events: none;
-      max-width: 380px;
-    }
-
-    .toast {
-      pointer-events: auto;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 16px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      color: var(--text-main);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-      backdrop-filter: blur(12px);
-      animation: toastSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      transition: all 0.2s ease;
-      font-size: 13px;
-      font-weight: 500;
-    }
-
-    .toast.toast-success { border-left: 4px solid var(--success); }
-    .toast.toast-error { border-left: 4px solid var(--danger); }
-    .toast.toast-info { border-left: 4px solid var(--primary); }
-    .toast.toast-warning { border-left: 4px solid var(--warning); }
-
-    @keyframes toastSlideIn {
-      from { transform: translateX(120%); opacity: 0; }
-      to { transform: translateX(0); opacity: 1; }
-    }
-
-    .toast-close-btn {
-      margin-left: auto;
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      cursor: pointer;
-      font-size: 16px;
-      line-height: 1;
-      padding: 2px 4px;
-    }
-
-    .toast-close-btn:hover { color: var(--text-main); }
-
-    /* ================= History Drawer ================= */
-    .drawer-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.55);
-      backdrop-filter: blur(4px);
-      z-index: 1000;
-      display: none;
-      opacity: 0;
-      transition: opacity 0.2s ease;
-    }
-
-    .drawer-overlay.active {
-      display: block;
-      opacity: 1;
-    }
-
-    .drawer {
-      position: fixed;
-      top: 0;
-      right: -420px;
-      width: 400px;
-      height: 100vh;
-      background: var(--bg-sidebar);
-      border-left: 1px solid var(--border);
-      z-index: 1001;
-      display: flex;
-      flex-direction: column;
-      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.5);
-      transition: right 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      padding: 24px 20px;
-    }
-
-    .drawer.active {
-      right: 0;
-    }
-
-    .drawer-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .drawer-list {
-      flex: 1;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 14px 0;
-    }
-
-    .history-card {
-      padding: 10px 14px;
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .history-card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .history-type-badge {
-      font-size: 10px;
-      font-weight: 800;
-      text-transform: uppercase;
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: rgba(59, 130, 246, 0.15);
-      color: #3b82f6;
-    }
-
-    .history-time {
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
-    .history-card-name {
-      font-size: 13px;
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .history-card-actions {
-      display: flex;
-      gap: 6px;
-      margin-top: 4px;
-    }
-
-    /* Loader */
-    .spinner {
-      width: 18px;
-      height: 18px;
-      border: 2px solid rgba(255, 255, 255, 0.3);
-      border-top-color: white;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
-    @keyframes indeterminate-bar {
-      0% { transform: translateX(-100%); width: 40%; }
-      50% { transform: translateX(60%); width: 55%; }
-      100% { transform: translateX(220%); width: 40%; }
-    }
-
-    .ai-status-pill {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 6px 10px;
-      border-radius: 999px;
-      background: rgba(148, 163, 184, 0.14);
-      color: var(--text-muted);
-      margin-bottom: 8px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .ai-status-pill.ready {
-      background: rgba(16, 185, 129, 0.14);
-      color: #10b981;
-    }
-    .ai-status-pill.missing {
-      background: rgba(239, 68, 68, 0.14);
-      color: #ef4444;
-    }
-
-    .update-banner {
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-      padding: 12px 16px;
-      margin-bottom: 16px;
-      border-radius: 12px;
-      border: 1px solid rgba(59, 130, 246, 0.35);
-      background: rgba(59, 130, 246, 0.08);
-    }
-    .update-banner.active {
-      display: flex;
-    }
-    .update-banner-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .update-progress-bar {
-      width: 100%;
-      height: 8px;
-      border-radius: 999px;
-      background: rgba(148, 163, 184, 0.25);
-      overflow: hidden;
-    }
-    .update-progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #3b82f6, #10b981);
-      transition: width 0.15s ease;
-    }
-    .update-progress-fill.indeterminate {
-      width: 45%;
-      animation: indeterminate-bar 1.3s infinite ease-in-out;
-    }
-    .toast-action-btn {
-      background: rgba(255, 255, 255, 0.14);
-      color: inherit;
-      border: 1px solid currentColor;
-      border-radius: 6px;
-      padding: 3px 8px;
-      font-size: 11.5px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-  </style>
+  <title>DocForge - Convertidor y Herramientas PDF Offline</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <link rel="stylesheet" href="styles/animations.css">
 </head>
 <body>
 
-  <!-- ================= Toast Container ================= -->
   <div id="toast-container" class="toast-container"></div>
+  <div id="history-overlay" class="drawer-overlay"></div>
 
-  <!-- ================= History Drawer ================= -->
-  <div class="drawer-overlay" id="history-overlay" onclick="toggleHistoryDrawer(false)"></div>
-  <aside class="drawer" id="history-drawer">
-    <div class="drawer-header">
+  <aside id="history-drawer" class="drawer" aria-label="Historial de sesión">
+    <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--border);">
       <div>
-        <h3 style="font-size: 16px; font-weight: 700;">🕒 Historial de la Sesión</h3>
-        <span style="font-size: 11.5px; color: var(--text-muted);">Archivos convertidos recientemente</span>
+        <h3 style="font-size: 16px; font-weight: 700;">Historial de la Sesión</h3>
+        <span style="font-size: 12px; color: var(--text-muted);">Archivos procesados recientemente</span>
       </div>
-      <button class="toast-close-btn" onclick="toggleHistoryDrawer(false)" style="font-size: 20px;">✕</button>
+      <button type="button" id="history-close-btn" class="btn-secondary" aria-label="Cerrar historial">✕</button>
     </div>
-    <div class="drawer-list" id="history-list">
-      <div style="text-align: center; color: var(--text-muted); padding: 30px 10px; font-size: 13px;">
-        Aún no has convertido ningún archivo en esta sesión.
-      </div>
-    </div>
-    <div style="padding-top: 12px; border-top: 1px solid var(--border);">
-      <button class="btn-secondary" style="width: 100%;" onclick="onClearHistory()">🗑️ Limpiar historial</button>
-    </div>
+    <div id="history-list" class="drawer-list"></div>
+    <button type="button" id="history-clear-btn" class="btn-secondary" style="width: 100%; justify-content: center;">Limpiar historial</button>
   </aside>
 
-  <!-- ================= Sidebar ================= -->
   <aside class="sidebar">
     <div>
       <div class="brand">
-        <div class="brand-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L3 7l9 5 9-5-9-5z"/>
+            <path d="M3 17l9 5 9-5"/>
+            <path d="M3 12l9 5 9-5"/>
           </svg>
         </div>
         <div class="brand-text">
-          <h1>ArchiveConverter</h1>
-          <span>100% Offline & Privado</span>
+          <h1>DocForge</h1>
+          <span>100% Offline &amp; Privado</span>
         </div>
       </div>
 
-      <nav class="nav-list">
-        <button class="nav-item active" onclick="switchNav('converter')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
-          Convertidor
+      <nav class="nav-list" aria-label="Navegación principal">
+        <button type="button" class="nav-item active" data-nav="converter-files">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Convertir Archivos
         </button>
-        <button class="nav-item" onclick="switchNav('pdf-tools')">
+        <button type="button" class="nav-item" data-nav="converter-images">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          Convertir IMG
+        </button>
+        <button type="button" class="nav-item" data-nav="pdf-tools">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
           Herramientas PDF
         </button>
-        <button class="nav-item" onclick="toggleHistoryDrawer(true)">
+        <button type="button" class="nav-item" id="nav-history-btn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           Historial
           <span class="badge-pill" id="history-badge" style="display: none;">0</span>
         </button>
-        <button class="nav-item" onclick="switchNav('about')">
+        <button type="button" class="nav-item" data-nav="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          Ajustes
+        </button>
+        <button type="button" class="nav-item" data-nav="about">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
           Acerca de
         </button>
@@ -1039,2218 +72,345 @@
     </div>
 
     <div class="sidebar-footer">
-      <div id="ai-status-pill" class="ai-status-pill">IA Local: verificando...</div>
-      <button class="theme-toggle-btn" id="btn-check-updates" onclick="onManualCheckUpdates()" style="margin-bottom: 8px;">
-        <span>🔄 Buscar actualizaciones</span>
-      </button>
-      <button class="theme-toggle-btn" id="btn-export-diag" onclick="onExportDiagnostics()" style="margin-bottom: 8px;">
-        <span>📋 Exportar diagnóstico</span>
-      </button>
-      <button class="theme-toggle-btn" onclick="toggleTheme()">
+      <button type="button" id="sidebar-theme-btn" class="btn-secondary" style="width: 100%; justify-content: center;">
         <span id="theme-label">🌙 Modo Oscuro</span>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
       </button>
     </div>
   </aside>
 
-  <!-- ================= Main Content ================= -->
   <main class="main-viewport">
-
-    <!-- Banner sutil de Auto-Actualización -->
-    <div id="update-banner" class="update-banner" role="status" aria-live="polite">
-      <div class="update-banner-row">
-        <div style="flex: 1; min-width: 200px;">
-          <strong id="update-banner-title" style="font-size: 13.5px;">Actualización disponible</strong>
-          <div id="update-banner-notes" style="font-size: 12px; color: var(--text-muted); margin-top: 2px; white-space: pre-line;"></div>
-        </div>
-        <div style="display: flex; gap: 8px; align-items: center;">
-          <button id="update-start-btn" class="btn-primary" style="padding: 6px 12px; font-size: 12.5px;" onclick="onPromptUpdateConfirm()">Actualizar</button>
-          <button class="toast-close-btn" onclick="dismissUpdateBanner()" title="Ocultar">✕</button>
-        </div>
-      </div>
-      <div id="update-confirm-box" style="display: none; align-items: center; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: 1px solid var(--border); flex-wrap: wrap;">
-        <span style="font-size: 12.5px;">Se descargará la actualización y se reiniciará la aplicación. ¿Continuar?</span>
-        <div style="display: flex; gap: 8px;">
-          <button id="update-confirm-btn" class="btn-primary" style="padding: 5px 12px; font-size: 12px;" onclick="confirmAndInstallUpdate()">Confirmar y reiniciar</button>
-          <button id="update-cancel-btn" class="btn-secondary" style="padding: 5px 10px; font-size: 12px;" onclick="cancelUpdateConfirm()">Cancelar</button>
-        </div>
-      </div>
-      <div id="update-progress-wrap" style="display: none; flex-direction: column; gap: 4px;">
-        <div class="update-progress-bar">
-          <div id="update-progress-fill" class="update-progress-fill"></div>
-        </div>
-        <span id="update-progress-label" style="font-size: 11.5px; color: var(--text-muted);">Preparando descarga...</span>
-      </div>
-    </div>
-
-    <!-- TAB 1: CONVERTIDOR UNIVERSAL -->
+    <!-- TAB 1: CONVERTIDOR (ARCHIVOS / IMG) -->
     <section id="tab-converter" class="tab-content active">
       <div class="view-header">
-        <h2>Convertidor Universal</h2>
-        <p>Convierte documentos e imágenes de forma local y sin subir datos a servidores.</p>
+        <h2 id="conv-view-title">Convertir Archivos</h2>
+        <p id="conv-view-subtitle">Convierte PDF, Word, Excel y PowerPoint localmente. Los resultados se organizan en Documentos\DocForge.</p>
       </div>
 
-      <!-- Dropzone -->
-      <div class="dropzone" id="conv-dropzone" onclick="onSelectConvertFile()">
+      <div class="dropzone" id="conv-dropzone">
         <div class="dropzone-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
         </div>
-        <h3>Arrastra uno o varios archivos aquí</h3>
-        <p>Soporta PDF, Word, Excel, PowerPoint, fotos de iPhone (HEIC), imágenes y más</p>
-        <div style="display: flex; gap: 10px;">
-          <button class="btn-browse" type="button">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Seleccionar archivo(s)
-          </button>
-        </div>
+        <h3 id="conv-drop-title">Arrastra tus documentos aquí</h3>
+        <p id="conv-drop-desc">Soporta PDF, Word (.docx), Excel (.xlsx/.xls) y PowerPoint (.pptx/.ppt) — individuales o lotes de 100+</p>
+        <button type="button" id="conv-drop-btn" class="btn-browse">Seleccionar archivo(s)</button>
       </div>
 
       <!-- Single File Card -->
       <div class="card" id="conv-card" style="display: none;">
         <div class="file-pill">
           <div class="file-pill-left">
-            <img id="conv-thumbnail-img" class="thumbnail-preview" style="display: none;" src="" alt="preview">
+            <img id="conv-thumbnail-img" class="thumbnail-preview" style="display: none;" src="" alt="Vista previa">
             <span class="file-badge" id="conv-badge">PDF</span>
-            <div>
+            <div style="min-width: 0;">
               <div class="file-name" id="conv-filename">documento.pdf</div>
-              <div class="file-size" id="conv-filesize">2.4 MB</div>
+              <div class="file-size" id="conv-filesize">0 KB</div>
             </div>
           </div>
           <div style="display: flex; gap: 8px;">
-            <button class="btn-secondary" onclick="onSelectConvertFile()">Cambiar archivo</button>
-            <button class="btn-secondary btn-danger-pill" onclick="onClearConvertFile()" title="Quitar archivo y volver a la zona de arrastre">✕ Quitar</button>
+            <button type="button" id="conv-change-btn" class="btn-secondary">Cambiar</button>
+            <button type="button" id="conv-clear-btn" class="btn-secondary btn-danger-pill">✕ Quitar</button>
           </div>
         </div>
 
-        <!-- Special AI background removal action for images -->
         <div id="ai-remove-bg-container" style="display: none;">
-          <button class="btn-ai-magic" id="ai-remove-bg-btn" onclick="onRemoveBackground()">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
-            <span id="ai-remove-text">Quitar Fondo con IA (Generar PNG Transparente)</span>
-          </button>
+          <button type="button" class="btn-ai-magic" id="ai-remove-bg-btn">Quitar Fondo con IA (PNG Transparente)</button>
         </div>
 
-        <!-- Special Image Compression Tool -->
-        <div id="image-compress-container" style="display: none; background: var(--bg-dropzone); padding: 14px; border-radius: 10px; border: 1px solid var(--border);">
-          <div style="font-size: 12px; font-weight: 700; color: #10b981; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
-            <span>🗜️ Optimización y Compresión de Imagen</span>
-          </div>
-          <div class="options-grid">
-            <div class="field-group">
-              <label class="field-label">Tamaño máximo deseado:</label>
-              <select id="img-target-size-select">
-                <option value="none">Sin límite de KB (Calidad 80%)</option>
-                <option value="500">Máximo 500 KB (Trámites / Web)</option>
-                <option value="1024">Máximo 1 MB (Estándar)</option>
-                <option value="2048">Máximo 2 MB (Alta fidelidad)</option>
-              </select>
-            </div>
-            <div class="field-group" style="justify-content: flex-end;">
-              <button class="btn-secondary" style="height: 42px; font-weight: bold; color: #10b981; border-color: rgba(16, 185, 129, 0.4);" onclick="onCompressImage()">
-                🗜️ Comprimir Imagen Ahora
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Special Excel auto-fit & orientation options -->
-        <div id="excel-options-container" style="display: none; background: var(--bg-dropzone); padding: 14px; border-radius: 10px; border: 1px solid var(--border);">
-          <div style="font-size: 12px; font-weight: 700; color: #3b82f6; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
-            <span>📊 Ajuste Inteligente de Hoja de Cálculo</span>
-          </div>
-          <div class="options-grid">
-            <div class="field-group">
-              <label class="field-label" style="display: flex; align-items: center; gap: 8px; cursor: pointer; text-transform: none; font-size: 13px;">
-                <input type="checkbox" id="excel-autofit-check" checked style="width: 16px; height: 16px; accent-color: #2563eb;">
-                <span>Auto-ajustar columnas al ancho de página</span>
-              </label>
-              <span style="font-size: 11.5px; color: var(--text-muted);">Garantiza que ninguna columna quede cortada en horizontal.</span>
-            </div>
-            <div class="field-group">
-              <label class="field-label">Orientación:</label>
-              <select id="excel-orientation-select">
-                <option value="auto">Automática (Horizontal si la tabla es ancha)</option>
-                <option value="landscape">Horizontal (Landscape)</option>
-                <option value="portrait">Vertical (Portrait)</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <div class="options-grid">
+        <div id="image-compress-container" style="display: none;" class="options-grid">
           <div class="field-group">
-            <label class="field-label">Convertir a:</label>
-            <select id="conv-format-select"></select>
+            <label class="field-label" for="img-target-size-select">Compresión de imagen</label>
+            <select id="img-target-size-select">
+              <option value="none">Calidad 80% (Sin límite KB)</option>
+              <option value="500">Máximo 500 KB</option>
+              <option value="1024">Máximo 1 MB</option>
+              <option value="2048">Máximo 2 MB</option>
+            </select>
+          </div>
+          <div class="field-group" style="justify-content: flex-end;">
+            <button type="button" id="img-compress-btn" class="btn-secondary" style="height: 40px;">Comprimir Imagen</button>
+          </div>
+        </div>
+
+        <div id="excel-options-container" style="display: none;" class="options-grid">
+          <div class="field-group">
+            <label class="field-label" style="display: flex; align-items: center; gap: 8px; text-transform: none;">
+              <input type="checkbox" id="excel-autofit-check" checked>
+              Auto-ajustar columnas al ancho
+            </label>
           </div>
           <div class="field-group">
-            <label class="field-label">Guardar en:</label>
-            <button class="btn-secondary" id="conv-folder-btn" onclick="onChooseFolder()" style="height: 42px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-              📁 Misma carpeta que el archivo
-            </button>
+            <label class="field-label" for="excel-orientation-select">Orientación Excel</label>
+            <select id="excel-orientation-select">
+              <option value="auto">Automática</option>
+              <option value="landscape">Horizontal</option>
+              <option value="portrait">Vertical</option>
+            </select>
           </div>
         </div>
 
-        <!-- Single Conversion Progress Bar -->
-        <div class="progress-container" id="conv-progress-wrap">
-          <div class="progress-label-wrap">
-            <span id="conv-progress-label">Convirtiendo archivo...</span>
-            <span id="conv-progress-percent"></span>
-          </div>
-          <div class="progress-bar-track">
-            <div class="progress-bar-fill progress-indeterminate" id="conv-progress-fill"></div>
+        <div class="active-selection-header">
+          <div>
+            <div id="conv-format-title" class="active-selection-title">Convertir a</div>
+            <div id="conv-format-desc" class="active-selection-desc">Selecciona el formato de salida</div>
           </div>
         </div>
+        <div id="conv-format-icons" class="icon-grid"></div>
 
-        <button class="btn-action-primary" id="conv-start-btn" onclick="onStartConversion()">
-          <span id="conv-btn-text">⚡ Iniciar Conversión</span>
-        </button>
+        <button type="button" id="conv-start-btn" class="btn-primary">Iniciar Conversión</button>
       </div>
 
-      <!-- Batch Card (Conversión por Lotes) -->
+      <!-- Batch Card -->
       <div class="card" id="conv-batch-card" style="display: none;">
-        <div class="file-pill">
-          <div class="file-pill-left">
-            <span class="file-badge" style="background: linear-gradient(135deg, #8b5cf6, #6366f1);">LOTE</span>
-            <div>
-              <div class="file-name" id="batch-title">0 archivos seleccionados</div>
-              <div class="file-size" id="batch-total-size">Total: 0 MB</div>
-            </div>
-          </div>
-          <div style="display: flex; gap: 8px;">
-            <button class="btn-secondary" onclick="onSelectBatchFiles()">Cambiar selección</button>
-            <button class="btn-secondary btn-danger-pill" onclick="onClearConvertFile()" title="Quitar archivos y volver a la zona de arrastre">✕ Quitar</button>
-          </div>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <strong id="conv-batch-count">0 archivos seleccionados</strong>
+          <button type="button" id="conv-batch-clear-btn" class="btn-secondary btn-danger-pill">✕ Quitar todo</button>
         </div>
 
-        <!-- Preview list of files in batch -->
-        <div id="batch-files-preview" style="max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--bg-base); border-radius: 8px; border: 1px solid var(--border);">
-        </div>
+        <div id="batch-files-preview" class="batch-list"></div>
 
-        <div class="options-grid">
-          <div class="field-group">
-            <label class="field-label">Convertir todos a:</label>
-            <select id="batch-format-select"></select>
-          </div>
-          <div class="field-group">
-            <label class="field-label">Guardar en:</label>
-            <button class="btn-secondary" id="batch-folder-btn" onclick="onChooseBatchFolder()" style="height: 42px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-              📁 Misma carpeta de origen
-            </button>
+        <div class="active-selection-header">
+          <div>
+            <div id="conv-batch-format-title" class="active-selection-title">Convertir lote a</div>
+            <div id="conv-batch-format-desc" class="active-selection-desc">Formatos compatibles en común</div>
           </div>
         </div>
+        <div id="conv-batch-format-icons" class="icon-grid"></div>
 
-        <!-- Real-Time Batch Progress Bar -->
-        <div class="progress-container" id="batch-progress-wrap">
-          <div class="progress-label-wrap">
-            <span id="batch-progress-label">Procesando lote en paralelo...</span>
-            <span id="batch-progress-percent">0%</span>
-          </div>
-          <div class="progress-bar-track">
-            <div class="progress-bar-fill" id="batch-progress-fill" style="width: 0%;"></div>
-          </div>
-        </div>
-
-        <div style="display: flex; gap: 10px; align-items: center;">
-          <button class="btn-action-primary" id="batch-start-btn" onclick="onStartBatchConversion()" style="flex: 1;">
-            <span id="batch-btn-text">⚡ Iniciar Conversión por Lotes</span>
-          </button>
-          <button class="btn-secondary" id="batch-cancel-btn" onclick="onCancelBatch()" style="display: none; padding: 12px 16px;">
-            ⏹ Cancelar lote
-          </button>
+        <div style="display: flex; gap: 10px;">
+          <button type="button" id="conv-batch-start-btn" class="btn-primary" style="flex: 1;">Convertir Lote</button>
+          <button type="button" id="conv-batch-cancel-btn" class="btn-secondary btn-danger-pill" style="display: none;">Cancelar</button>
         </div>
       </div>
 
-      <!-- Result Banner -->
-      <div class="status-banner" id="conv-status">
-        <span id="conv-status-text">¡Conversión exitosa!</span>
-        <div class="status-actions">
-          <button class="btn-secondary" onclick="openResultFile()">Abrir archivo</button>
-          <button class="btn-secondary" onclick="openResultFolder()">Abrir carpeta</button>
+      <div id="conv-progress-wrap" class="progress-wrap">
+        <div class="progress-header">
+          <span id="conv-progress-label">Procesando...</span>
+        </div>
+        <div id="conv-progress-track" class="progress-track">
+          <div id="conv-progress-fill" class="progress-fill"></div>
         </div>
       </div>
+
+      <div id="conv-status-banner" class="status-banner"></div>
     </section>
 
     <!-- TAB 2: HERRAMIENTAS PDF -->
     <section id="tab-pdf-tools" class="tab-content">
       <div class="view-header">
         <h2>Caja de Herramientas PDF</h2>
-        <p>Optimiza, divide, une, marca y firma tus documentos sin límites.</p>
+        <p>Selecciona una herramienta por icono y guarda los resultados en Documentos\DocForge\pdf-tools.</p>
       </div>
 
-      <!-- Submenu without horizontal scrollbar -->
-      <div class="tools-nav">
-        <button class="tool-tab-btn active" onclick="switchTool('merge')">🔗 Unir</button>
-        <button class="tool-tab-btn" onclick="switchTool('split')">✂️ Dividir</button>
-        <button class="tool-tab-btn" onclick="switchTool('compress')">🗜️ Comprimir</button>
-        <button class="tool-tab-btn" onclick="switchTool('extract')">🖼️ Extraer Fotos</button>
-        <button class="tool-tab-btn" onclick="switchTool('rotate')">🔄 Rotar</button>
-        <button class="tool-tab-btn" onclick="switchTool('watermark')">💧 Marca de Agua</button>
-        <button class="tool-tab-btn" onclick="switchTool('sign')">✍️ Firmar PDF</button>
-        <button class="tool-tab-btn" onclick="switchTool('sec')">🔒 Seguridad</button>
-        <button class="tool-tab-btn" onclick="switchTool('ocr')">🔍 OCR</button>
-      </div>
+      <div id="pdf-tools-nav" class="icon-grid"></div>
 
-      <!-- PDF Tools Indeterminate Progress Bar -->
-      <div class="progress-container" id="tool-progress-wrap">
-        <div class="progress-label-wrap">
-          <span id="tool-progress-label">Procesando documento...</span>
-        </div>
-        <div class="progress-bar-track">
-          <div class="progress-bar-fill progress-indeterminate"></div>
+      <div class="active-selection-header">
+        <div>
+          <div id="pdf-active-tool-title" class="active-selection-title">Unir PDFs</div>
+          <div id="pdf-active-tool-desc" class="active-selection-desc">Combina documentos PDF en un solo archivo.</div>
         </div>
       </div>
 
-      <!-- 1. MERGE (Interactive & Reorderable List) -->
-      <div class="tool-panel active" id="tool-merge">
-        <div class="dropzone" id="merge-dropzone" onclick="onSelectMergeFiles()">
-          <div class="dropzone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>
-          <h3>Selecciona dos o más PDFs para unirlos</h3>
-          <p id="merge-count-label">Arrastra o haz clic para buscar archivos</p>
-          <button class="btn-browse" type="button">Buscar archivos PDF</button>
+      <!-- Tool: Merge -->
+      <div id="tool-panel-merge" class="tool-panel card">
+        <div class="dropzone" id="merge-dropzone">
+          <h3>Arrastra dos o más PDFs para unirlos</h3>
+          <button type="button" class="btn-browse">Buscar PDFs</button>
         </div>
-
-        <!-- Interactive Reorderable Card -->
-        <div class="card" id="merge-list-card" style="display: none;">
+        <div id="merge-card" style="display: none; flex-direction: column; gap: 12px;">
           <div style="display: flex; justify-content: space-between; align-items: center;">
-            <div>
-              <h3 style="font-size: 15px; font-weight: 700;">📑 PDFs en orden de combinación</h3>
-              <p style="font-size: 12px; color: var(--text-muted);">Usa las flechas para reordenar las páginas antes de unir</p>
-            </div>
+            <span>Orden de combinación</span>
             <div style="display: flex; gap: 8px;">
-              <button class="btn-secondary" onclick="onAddMoreMergeFiles()">➕ Añadir más</button>
-              <button class="btn-secondary btn-danger-pill" onclick="onClearMergeFiles()">🗑️ Vaciar todo</button>
+              <button type="button" id="merge-add-btn" class="btn-secondary">+ Agregar más</button>
+              <button type="button" id="merge-clear-btn" class="btn-secondary btn-danger-pill">✕ Quitar todo</button>
             </div>
           </div>
-
-          <div class="merge-list-container" id="merge-items-container"></div>
-
-          <button class="btn-action-primary" id="merge-btn" onclick="onExecuteMerge()">
-            ⚡ Combinar PDFs en este orden
-          </button>
+          <div id="merge-files-list" class="batch-list"></div>
+          <button type="button" id="merge-run-btn" class="btn-primary">Combinar PDFs</button>
         </div>
       </div>
 
-      <!-- 2. SPLIT -->
-      <div class="tool-panel" id="tool-split">
-        <div class="dropzone" id="split-dropzone" onclick="onSelectToolFile('split')">
-          <div class="dropzone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg></div>
-          <h3>Selecciona el PDF a dividir</h3>
-          <p id="split-file-label">Arrastra un archivo PDF o haz clic aquí</p>
-          <button class="btn-browse" type="button">Seleccionar PDF</button>
-        </div>
-
-        <div class="card" id="split-card" style="display: none;">
+      <!-- Tool: Split -->
+      <div id="tool-panel-split" class="tool-panel card" style="display: none;">
+        <div class="dropzone" id="split-dropzone"><h3>Arrastra un PDF para dividirlo</h3><button type="button" class="btn-browse">Seleccionar PDF</button></div>
+        <div id="split-card" style="display: none; flex-direction: column; gap: 12px;">
           <div class="file-pill">
-            <div class="file-pill-left">
-              <img id="split-thumb" class="thumbnail-preview" style="display: none;" src="" alt="preview">
-              <span class="file-badge badge-pdf">PDF</span>
-              <div>
-                <div class="file-name" id="split-name">documento.pdf</div>
-                <div class="file-size" id="split-size">0 KB</div>
-              </div>
-            </div>
-            <div style="display: flex; gap: 8px;">
-              <button class="btn-secondary" onclick="onSelectToolFile('split')">Cambiar</button>
-              <button class="btn-secondary btn-danger-pill" onclick="onClearToolFile('split')">✕ Quitar</button>
-            </div>
-          </div>
-
-          <div class="field-group">
-            <label class="field-label">Modo de división:</label>
-            <select id="split-mode-select" onchange="toggleSplitRange()">
-              <option value="all">Dividir en páginas individuales (1 archivo por página)</option>
-              <option value="range">Extraer rango específico (ej: 1-3)</option>
-            </select>
-          </div>
-          <div class="field-group" id="split-range-group" style="display: none;">
-            <label class="field-label">Rango de páginas:</label>
-            <input type="text" id="split-range-input" placeholder="ej: 1-3">
-          </div>
-          <button class="btn-action-primary" onclick="onExecuteSplit()">⚡ Ejecutar División</button>
-        </div>
-      </div>
-
-      <!-- 3. COMPRESS -->
-      <div class="tool-panel" id="tool-compress">
-        <div class="dropzone" id="compress-dropzone" onclick="onSelectToolFile('compress')">
-          <div class="dropzone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="M14 10l7-7"/><path d="M3 21l7-7"/></svg></div>
-          <h3>Selecciona el PDF a comprimir</h3>
-          <p id="compress-file-label">Reduce el tamaño optimizando flujos de datos sin pérdida visual</p>
-          <button class="btn-browse" type="button">Seleccionar PDF</button>
-        </div>
-
-        <div class="card" id="compress-card" style="display: none;">
-          <div class="file-pill">
-            <div class="file-pill-left">
-              <img id="compress-thumb" class="thumbnail-preview" style="display: none;" src="" alt="preview">
-              <span class="file-badge badge-pdf">PDF</span>
-              <div>
-                <div class="file-name" id="compress-name">documento.pdf</div>
-                <div class="file-size" id="compress-size">0 KB</div>
-              </div>
-            </div>
-            <div style="display: flex; gap: 8px;">
-              <button class="btn-secondary" onclick="onSelectToolFile('compress')">Cambiar</button>
-              <button class="btn-secondary btn-danger-pill" onclick="onClearToolFile('compress')">✕ Quitar</button>
-            </div>
-          </div>
-          <div class="field-group" style="margin-bottom: 10px;">
-            <label class="field-label">Modo de compresión:</label>
-            <select id="compress-mode-select">
-              <option value="balanced">Equilibrado (sin pérdida visual)</option>
-              <option value="aggressive_150">Agresivo 150 DPI (ideal web / trámites)</option>
-              <option value="aggressive_96">Máximo 96 DPI (tamaño mínimo)</option>
-            </select>
-          </div>
-          <p style="font-size: 12.5px; color: var(--text-muted);">
-            Se eliminarán objetos duplicados y datos huérfanos. En modo agresivo las imágenes raster se optimizan al DPI indicado.
-          </p>
-          <button class="btn-action-primary" id="compress-btn" onclick="onExecuteCompress()">
-            🗜️ Comprimir y Optimizar Documento
-          </button>
-        </div>
-      </div>
-
-      <!-- 4. EXTRACT -->
-      <div class="tool-panel" id="tool-extract">
-        <div class="dropzone" id="extract-dropzone" onclick="onSelectToolFile('extract')">
-          <div class="dropzone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></div>
-          <h3>Selecciona el PDF para extraer imágenes</h3>
-          <p id="extract-file-label">Exporta todas las fotos a una carpeta en formato nativo</p>
-          <button class="btn-browse" type="button">Seleccionar PDF</button>
-        </div>
-
-        <div class="card" id="extract-card" style="display: none;">
-          <div class="file-pill">
-            <div class="file-pill-left">
-              <img id="extract-thumb" class="thumbnail-preview" style="display: none;" src="" alt="preview">
-              <span class="file-badge badge-pdf">PDF</span>
-              <div>
-                <div class="file-name" id="extract-name">documento.pdf</div>
-                <div class="file-size" id="extract-size">0 KB</div>
-              </div>
-            </div>
-            <div style="display: flex; gap: 8px;">
-              <button class="btn-secondary" onclick="onSelectToolFile('extract')">Cambiar</button>
-              <button class="btn-secondary btn-danger-pill" onclick="onClearToolFile('extract')">✕ Quitar</button>
-            </div>
-          </div>
-          <p style="font-size: 12.5px; color: var(--text-muted);">
-            Se guardarán todas las imágenes del documento en su resolución original en una carpeta dedicada.
-          </p>
-          <button class="btn-action-primary" id="extract-btn" onclick="onExecuteExtract()">
-            🖼️ Extraer Todas las Fotos del PDF
-          </button>
-        </div>
-      </div>
-
-      <!-- 5. ROTATE -->
-      <div class="tool-panel" id="tool-rotate">
-        <div class="dropzone" id="rotate-dropzone" onclick="onSelectToolFile('rotate')">
-          <div class="dropzone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg></div>
-          <h3>Selecciona el PDF a rotar</h3>
-          <p id="rotate-file-label">Corrige la orientación de tus documentos</p>
-          <button class="btn-browse" type="button">Seleccionar PDF</button>
-        </div>
-
-        <div class="card" id="rotate-card" style="display: none;">
-          <div class="file-pill">
-            <div class="file-pill-left">
-              <img id="rotate-thumb" class="thumbnail-preview" style="display: none;" src="" alt="preview">
-              <span class="file-badge badge-pdf">PDF</span>
-              <div>
-                <div class="file-name" id="rotate-name">documento.pdf</div>
-                <div class="file-size" id="rotate-size">0 KB</div>
-              </div>
-            </div>
-            <div style="display: flex; gap: 8px;">
-              <button class="btn-secondary" onclick="onSelectToolFile('rotate')">Cambiar</button>
-              <button class="btn-secondary btn-danger-pill" onclick="onClearToolFile('rotate')">✕ Quitar</button>
-            </div>
-          </div>
-
-          <div class="field-group">
-            <label class="field-label">Ángulo de rotación:</label>
-            <select id="rotate-deg-select">
-              <option value="90">90° en sentido horario</option>
-              <option value="180">180° invertido</option>
-              <option value="270">270° antihorario</option>
-            </select>
-          </div>
-          <button class="btn-action-primary" onclick="onExecuteRotate()">🔄 Rotar Documento</button>
-        </div>
-      </div>
-
-      <!-- 6. WATERMARK -->
-      <div class="tool-panel" id="tool-watermark">
-        <div class="dropzone" id="watermark-dropzone" onclick="onSelectToolFile('watermark')">
-          <div class="dropzone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div>
-          <h3>Selecciona el PDF para añadir Marca de Agua</h3>
-          <p id="watermark-file-label">Inserta un sello diagonal translúcido en todas las páginas</p>
-          <button class="btn-browse" type="button">Seleccionar PDF</button>
-        </div>
-
-        <div class="card" id="watermark-card" style="display: none;">
-          <div class="file-pill">
-            <div class="file-pill-left">
-              <img id="watermark-thumb" class="thumbnail-preview" style="display: none;" src="" alt="preview">
-              <span class="file-badge badge-pdf">PDF</span>
-              <div>
-                <div class="file-name" id="watermark-name">documento.pdf</div>
-                <div class="file-size" id="watermark-size">0 KB</div>
-              </div>
-            </div>
-            <div style="display: flex; gap: 8px;">
-              <button class="btn-secondary" onclick="onSelectToolFile('watermark')">Cambiar</button>
-              <button class="btn-secondary btn-danger-pill" onclick="onClearToolFile('watermark')">✕ Quitar</button>
-            </div>
-          </div>
-
-          <div class="field-group">
-            <label class="field-label">Texto de la marca de agua:</label>
-            <input type="text" id="watermark-text-input" placeholder="ej: CONFIDENCIAL, COPIA, BORRADOR" value="CONFIDENCIAL">
-          </div>
-          <button class="btn-action-primary" onclick="onExecuteWatermark()">💧 Aplicar Marca de Agua</button>
-        </div>
-      </div>
-
-      <!-- 7. SIGN PDF -->
-      <div class="tool-panel" id="tool-sign">
-        <div class="dropzone" id="sign-dropzone" onclick="onSelectToolFile('sign')">
-          <div class="dropzone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></div>
-          <h3>1. Selecciona el PDF a Firmar</h3>
-          <p id="sign-file-label">Ningún PDF seleccionado</p>
-          <button class="btn-browse" type="button">Seleccionar PDF</button>
-        </div>
-
-        <div class="card" id="sign-card" style="display: none;">
-          <div class="file-pill">
-            <div class="file-pill-left">
-              <img id="sign-thumb" class="thumbnail-preview" style="display: none;" src="" alt="preview">
-              <span class="file-badge badge-pdf">PDF</span>
-              <div>
-                <div class="file-name" id="sign-name">documento.pdf</div>
-                <div class="file-size" id="sign-size">0 KB</div>
-              </div>
-            </div>
-            <div style="display: flex; gap: 8px;">
-              <button class="btn-secondary" onclick="onSelectToolFile('sign')">Cambiar</button>
-              <button class="btn-secondary btn-danger-pill" onclick="onClearToolFile('sign')">✕ Quitar</button>
-            </div>
-          </div>
-
-          <div class="field-group">
-            <label class="field-label">2. Imagen de tu firma o sello:</label>
-            <div style="display: flex; gap: 8px;">
-              <button class="btn-secondary" id="sign-img-btn" onclick="onSelectSignatureImage()" style="height: 42px; text-align: left; flex: 1;">
-                ✍️ Seleccionar imagen de firma (PNG transparente recomendado)
-              </button>
-              <button class="btn-secondary btn-danger-pill" id="sign-clear-img-btn" style="display: none; height: 42px;" onclick="onClearSignatureImage()" title="Quitar firma">✕</button>
-            </div>
-            <!-- Signature Preview -->
-            <div id="sign-preview-wrap" style="display: none; align-items: center; justify-content: center; background: repeating-conic-gradient(#1e293b 0% 25%, #0f172a 0% 50%) 50% / 16px 16px; padding: 12px; border-radius: 8px; border: 1px solid var(--border); margin-top: 6px;">
-              <img id="sign-preview-img" style="max-height: 80px; max-width: 100%; object-fit: contain;">
-            </div>
+            <div class="file-pill-left"><span class="file-badge">PDF</span><div><div id="split-filename" class="file-name"></div><div id="split-meta" class="file-size"></div></div></div>
+            <div style="display: flex; gap: 8px;"><button type="button" id="split-change-btn" class="btn-secondary">Cambiar</button><button type="button" id="split-clear-btn" class="btn-secondary btn-danger-pill">✕ Quitar</button></div>
           </div>
           <div class="options-grid">
-            <div class="field-group">
-              <label class="field-label">Posición en la hoja:</label>
-              <select id="sign-position-select">
-                <option value="bottom-right">Inferior Derecha</option>
-                <option value="bottom-left">Inferior Izquierda</option>
-                <option value="center">Centro</option>
-              </select>
-            </div>
-            <div class="field-group">
-              <label class="field-label">Página donde estampar:</label>
-              <select id="sign-page-select">
-                <option value="-1">Última página</option>
-                <option value="1">Primera página</option>
-              </select>
-            </div>
+            <div class="field-group"><label class="field-label" for="split-mode-select">Modo</label><select id="split-mode-select"><option value="all">Todas las páginas</option><option value="range">Rango específico</option></select></div>
+            <div class="field-group"><label class="field-label" for="split-range-input">Rango (ej. 1-3)</label><input type="text" id="split-range-input" placeholder="1-3"></div>
           </div>
-          <button class="btn-action-primary" id="sign-apply-btn" disabled onclick="onExecuteSign()">✍️ Estampar Firma en Documento</button>
+          <button type="button" id="split-run-btn" class="btn-primary">Dividir PDF</button>
         </div>
       </div>
 
-      <!-- 8. SECURITY -->
-      <div class="tool-panel" id="tool-sec">
-        <div class="dropzone" id="sec-dropzone" onclick="onSelectToolFile('sec')">
-          <div class="dropzone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-          <h3>Selecciona el PDF para Proteger o Desbloquear</h3>
-          <p id="sec-file-label">Cifrado de grado militar AES-256</p>
-          <button class="btn-browse" type="button">Seleccionar PDF</button>
-        </div>
-
-        <div class="card" id="sec-card" style="display: none;">
+      <!-- Tool: Compress -->
+      <div id="tool-panel-compress" class="tool-panel card" style="display: none;">
+        <div class="dropzone" id="compress-dropzone"><h3>Arrastra un PDF para comprimirlo</h3><button type="button" class="btn-browse">Seleccionar PDF</button></div>
+        <div id="compress-card" style="display: none; flex-direction: column; gap: 12px;">
           <div class="file-pill">
-            <div class="file-pill-left">
-              <img id="sec-thumb" class="thumbnail-preview" style="display: none;" src="" alt="preview">
-              <span class="file-badge badge-pdf">PDF</span>
-              <div>
-                <div class="file-name" id="sec-name">documento.pdf</div>
-                <div class="file-size" id="sec-size">0 KB</div>
-              </div>
-            </div>
-            <div style="display: flex; gap: 8px;">
-              <button class="btn-secondary" onclick="onSelectToolFile('sec')">Cambiar</button>
-              <button class="btn-secondary btn-danger-pill" onclick="onClearToolFile('sec')">✕ Quitar</button>
-            </div>
+            <div class="file-pill-left"><span class="file-badge">PDF</span><div><div id="compress-filename" class="file-name"></div><div id="compress-meta" class="file-size"></div></div></div>
+            <div style="display: flex; gap: 8px;"><button type="button" id="compress-change-btn" class="btn-secondary">Cambiar</button><button type="button" id="compress-clear-btn" class="btn-secondary btn-danger-pill">✕ Quitar</button></div>
           </div>
-
-          <div class="field-group">
-            <label class="field-label">Contraseña:</label>
-            <input type="password" id="sec-pwd-input" placeholder="Ingresa la contraseña">
-          </div>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-            <button class="btn-action-primary" onclick="onExecuteProtect()">🔒 Proteger PDF</button>
-            <button class="btn-secondary" style="height: 44px; font-size: 14px;" onclick="onExecuteUnlock()">🔓 Desbloquear</button>
-          </div>
+          <div class="field-group"><label class="field-label" for="compress-mode-select">Nivel</label><select id="compress-mode-select"><option value="balanced">Equilibrado</option><option value="aggressive_150">Agresivo (150 DPI)</option><option value="aggressive_96">Máximo (96 DPI)</option></select></div>
+          <button type="button" id="compress-run-btn" class="btn-primary">Comprimir PDF</button>
         </div>
       </div>
 
-      <!-- 9. OCR LOCAL -->
-      <div class="tool-panel" id="tool-ocr">
-        <div class="dropzone" id="ocr-dropzone" onclick="onSelectToolFile('ocr')">
-          <div class="dropzone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div>
-          <h3>Selecciona el PDF escaneado para aplicar OCR</h3>
-          <p id="ocr-file-label">Reconocimiento de texto 100% offline con RapidOCR</p>
-          <button class="btn-browse" type="button">Seleccionar PDF</button>
-        </div>
-
-        <div class="card" id="ocr-card" style="display: none;">
+      <!-- Tool: Extract -->
+      <div id="tool-panel-extract" class="tool-panel card" style="display: none;">
+        <div class="dropzone" id="extract-dropzone"><h3>Arrastra un PDF para extraer imágenes</h3><button type="button" class="btn-browse">Seleccionar PDF</button></div>
+        <div id="extract-card" style="display: none; flex-direction: column; gap: 12px;">
           <div class="file-pill">
-            <div class="file-pill-left">
-              <img id="ocr-thumb" class="thumbnail-preview" style="display: none;" src="" alt="preview">
-              <span class="file-badge badge-pdf">PDF</span>
-              <div>
-                <div class="file-name" id="ocr-name">documento.pdf</div>
-                <div class="file-size" id="ocr-size">0 KB</div>
-              </div>
-            </div>
-            <div style="display: flex; gap: 8px;">
-              <button class="btn-secondary" onclick="onSelectToolFile('ocr')">Cambiar</button>
-              <button class="btn-secondary btn-danger-pill" onclick="onClearToolFile('ocr')">✕ Quitar</button>
-            </div>
+            <div class="file-pill-left"><span class="file-badge">PDF</span><div><div id="extract-filename" class="file-name"></div><div id="extract-meta" class="file-size"></div></div></div>
+            <div style="display: flex; gap: 8px;"><button type="button" id="extract-change-btn" class="btn-secondary">Cambiar</button><button type="button" id="extract-clear-btn" class="btn-secondary btn-danger-pill">✕ Quitar</button></div>
           </div>
-
-          <div class="field-group" style="margin-bottom: 12px;">
-            <label class="field-label">Formato de salida OCR:</label>
-            <select id="ocr-format-select">
-              <option value="txt">Texto plano (.txt)</option>
-              <option value="docx">Documento Word (.docx)</option>
-              <option value="pdf">PDF con texto seleccionable (.pdf)</option>
-            </select>
-          </div>
-          <button class="btn-action-primary" id="ocr-btn" onclick="onExecuteOcr()">
-            🔍 Extraer Texto con OCR Offline
-          </button>
+          <button type="button" id="extract-run-btn" class="btn-primary">Extraer Imágenes</button>
         </div>
       </div>
 
-      <!-- PDF Tools Result Banner -->
-      <div class="status-banner" id="tools-status">
-        <span id="tools-status-text">Operación completada</span>
-        <div class="status-actions">
-          <button class="btn-secondary" onclick="openToolResult()">Abrir resultado</button>
+      <!-- Tool: Rotate -->
+      <div id="tool-panel-rotate" class="tool-panel card" style="display: none;">
+        <div class="dropzone" id="rotate-dropzone"><h3>Arrastra un PDF para rotarlo</h3><button type="button" class="btn-browse">Seleccionar PDF</button></div>
+        <div id="rotate-card" style="display: none; flex-direction: column; gap: 12px;">
+          <div class="file-pill">
+            <div class="file-pill-left"><span class="file-badge">PDF</span><div><div id="rotate-filename" class="file-name"></div><div id="rotate-meta" class="file-size"></div></div></div>
+            <div style="display: flex; gap: 8px;"><button type="button" id="rotate-change-btn" class="btn-secondary">Cambiar</button><button type="button" id="rotate-clear-btn" class="btn-secondary btn-danger-pill">✕ Quitar</button></div>
+          </div>
+          <div class="field-group"><label class="field-label" for="rotate-deg-select">Ángulo</label><select id="rotate-deg-select"><option value="90">90° Derecha</option><option value="180">180°</option><option value="270">270° Izquierda</option></select></div>
+          <button type="button" id="rotate-run-btn" class="btn-primary">Rotar PDF</button>
+        </div>
+      </div>
+
+      <!-- Tool: Watermark -->
+      <div id="tool-panel-watermark" class="tool-panel card" style="display: none;">
+        <div class="dropzone" id="watermark-dropzone"><h3>Arrastra un PDF para añadir marca de agua</h3><button type="button" class="btn-browse">Seleccionar PDF</button></div>
+        <div id="watermark-card" style="display: none; flex-direction: column; gap: 12px;">
+          <div class="file-pill">
+            <div class="file-pill-left"><span class="file-badge">PDF</span><div><div id="watermark-filename" class="file-name"></div><div id="watermark-meta" class="file-size"></div></div></div>
+            <div style="display: flex; gap: 8px;"><button type="button" id="watermark-change-btn" class="btn-secondary">Cambiar</button><button type="button" id="watermark-clear-btn" class="btn-secondary btn-danger-pill">✕ Quitar</button></div>
+          </div>
+          <div class="field-group"><label class="field-label" for="watermark-text-input">Texto</label><input type="text" id="watermark-text-input" placeholder="CONFIDENCIAL"></div>
+          <button type="button" id="watermark-run-btn" class="btn-primary">Aplicar Marca de Agua</button>
+        </div>
+      </div>
+
+      <!-- Tool: Sign -->
+      <div id="tool-panel-sign" class="tool-panel card" style="display: none;">
+        <div class="dropzone" id="sign-dropzone"><h3>Arrastra un PDF para firmarlo</h3><button type="button" class="btn-browse">Seleccionar PDF</button></div>
+        <div id="sign-card" style="display: none; flex-direction: column; gap: 12px;">
+          <div class="file-pill">
+            <div class="file-pill-left"><span class="file-badge">PDF</span><div><div id="sign-filename" class="file-name"></div><div id="sign-meta" class="file-size"></div></div></div>
+            <div style="display: flex; gap: 8px;"><button type="button" id="sign-change-btn" class="btn-secondary">Cambiar</button><button type="button" id="sign-clear-btn" class="btn-secondary btn-danger-pill">✕ Quitar</button></div>
+          </div>
+          <div class="options-grid">
+            <div class="field-group"><label class="field-label">Imagen de firma</label><button type="button" id="sign-pick-img-btn" class="btn-secondary">Elegir imagen</button><span id="sign-img-name" class="file-size">Ninguna</span></div>
+            <div class="field-group"><label class="field-label" for="sign-pos-select">Posición</label><select id="sign-pos-select"><option value="bottom-right">Inferior Derecha</option><option value="bottom-left">Inferior Izquierda</option><option value="center">Centro</option></select></div>
+          </div>
+          <button type="button" id="sign-run-btn" class="btn-primary">Firmar PDF</button>
+        </div>
+      </div>
+
+      <!-- Tool: Security -->
+      <div id="tool-panel-security" class="tool-panel card" style="display: none;">
+        <div class="dropzone" id="security-dropzone"><h3>Arrastra un PDF para proteger o desbloquear</h3><button type="button" class="btn-browse">Seleccionar PDF</button></div>
+        <div id="security-card" style="display: none; flex-direction: column; gap: 12px;">
+          <div class="file-pill">
+            <div class="file-pill-left"><span class="file-badge">PDF</span><div><div id="security-filename" class="file-name"></div><div id="security-meta" class="file-size"></div></div></div>
+            <div style="display: flex; gap: 8px;"><button type="button" id="security-change-btn" class="btn-secondary">Cambiar</button><button type="button" id="security-clear-btn" class="btn-secondary btn-danger-pill">✕ Quitar</button></div>
+          </div>
+          <div class="field-group"><label class="field-label" for="security-password-input">Contraseña</label><input type="password" id="security-password-input" placeholder="Contraseña PDF"></div>
+          <div style="display: flex; gap: 10px;"><button type="button" id="security-protect-btn" class="btn-primary" style="flex: 1;">Proteger (AES-256)</button><button type="button" id="security-unlock-btn" class="btn-secondary" style="flex: 1; justify-content: center;">Desbloquear</button></div>
+        </div>
+      </div>
+
+      <!-- Tool: OCR -->
+      <div id="tool-panel-ocr" class="tool-panel card" style="display: none;">
+        <div class="dropzone" id="ocr-dropzone"><h3>Arrastra un PDF escaneado para OCR</h3><button type="button" class="btn-browse">Seleccionar PDF</button></div>
+        <div id="ocr-card" style="display: none; flex-direction: column; gap: 12px;">
+          <div class="file-pill">
+            <div class="file-pill-left"><span class="file-badge">PDF</span><div><div id="ocr-filename" class="file-name"></div><div id="ocr-meta" class="file-size"></div></div></div>
+            <div style="display: flex; gap: 8px;"><button type="button" id="ocr-change-btn" class="btn-secondary">Cambiar</button><button type="button" id="ocr-clear-btn" class="btn-secondary btn-danger-pill">✕ Quitar</button></div>
+          </div>
+          <div class="field-group"><label class="field-label" for="ocr-format-select">Formato de texto</label><select id="ocr-format-select"><option value="txt">Texto (.txt)</option><option value="docx">Word (.docx)</option></select></div>
+          <button type="button" id="ocr-run-btn" class="btn-primary">Ejecutar OCR Local</button>
+        </div>
+      </div>
+
+      <div id="pdf-status-banner" class="status-banner"></div>
+    </section>
+
+    <!-- TAB 3: AJUSTES -->
+    <section id="tab-settings" class="tab-content">
+      <div class="view-header">
+        <h2>Ajustes</h2>
+        <p>Configura la carpeta de destino predeterminada, organización por formato y herramientas de soporte.</p>
+      </div>
+
+      <div class="card">
+        <div class="settings-row">
+          <div>
+            <strong>Carpeta de destino base</strong>
+            <div id="settings-output-dir-display" class="file-size">Documentos\DocForge</div>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" id="settings-choose-dir-btn" class="btn-secondary">Cambiar carpeta</button>
+            <button type="button" id="settings-reset-dir-btn" class="btn-secondary">Restaurar</button>
+          </div>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <strong>Organizar en subcarpetas por formato</strong>
+            <div class="file-size">Guarda cada conversión en su carpeta correspondiente (ej. \pdf\, \png\).</div>
+          </div>
+          <input type="checkbox" id="settings-organize-check" checked>
+        </div>
+
+        <div class="path-preview-box">
+          <span id="preview-path-pdf">Conversiones PDF: ...</span>
+          <span id="preview-path-png">Conversiones PNG: ...</span>
+          <span id="preview-path-pdftools">Herramientas PDF: ...</span>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <strong>Apariencia</strong>
+            <div class="file-size">Tema visual de la aplicación</div>
+          </div>
+          <button type="button" id="settings-theme-btn" class="btn-secondary">🌙 Oscuro (Cambiar a Claro)</button>
+        </div>
+
+        <div class="settings-row">
+          <div>
+            <strong>Diagnóstico y Actualizaciones</strong>
+            <div class="file-size">Exporta logs sanitizados o comprueba versiones en GitHub</div>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" id="settings-export-diag-btn" class="btn-secondary">Exportar diagnóstico</button>
+            <button type="button" id="settings-check-update-btn" class="btn-secondary">Buscar actualizaciones</button>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: ACERCA DE -->
+    <!-- TAB 4: ACERCA DE -->
     <section id="tab-about" class="tab-content">
       <div class="view-header">
-        <h2>Acerca de ArchiveConverter</h2>
-        <p>Software libre, transparente y centrado en la privacidad.</p>
+        <h2>Acerca de DocForge</h2>
+        <p>Convertidor de archivos y caja de herramientas PDF 100% local, privada y sin servidores externos.</p>
       </div>
-
-      <div class="card" style="align-items: center; text-align: center; padding: 40px 24px;">
-        <div class="brand-icon" style="width: 56px; height: 56px; border-radius: 16px; margin-bottom: 8px;">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-        </div>
-        <h3 style="font-size: 20px; font-weight: 700;">ArchiveConverter Desktop</h3>
-        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">Versión 1.1.0 Open Source</p>
-
-        <p style="font-size: 14px; max-width: 540px; line-height: 1.6; color: var(--text-muted); margin-bottom: 28px;">
-          Creado para resolver el problema de las páginas web que recopilan documentos personales, 
-          insertan publicidad invasiva o cobran suscripciones por herramientas básicas.<br><br>
-          ✨ <strong>100% Offline:</strong> Nada sale de tu máquina.<br>
-          ✨ <strong>Removedor de fondo por IA:</strong> Segmentación local sin costo.<br>
-          ✨ <strong>Herramientas PDF avanzadas:</strong> Une, firma, comprime y pon marcas de agua.<br>
-          ✨ <strong>Calidad nativa:</strong> Reconstrucción semántica de documentos.
+      <div class="card">
+        <strong>DocForge v1.4.0</strong>
+        <p style="font-size: 13.5px; color: var(--text-muted);">
+          Motor local basado en Python, PyMuPDF, Pillow, ONNX Runtime, RapidOCR y PyWebView.
+          Repositorio oficial: github.com/SirDurand1708/DocForge
         </p>
-
-        <button class="btn-browse" onclick="window.open('https://github.com/SirDurand1708/ArchiveConverter')">
-          Visitar repositorio en GitHub
-        </button>
       </div>
     </section>
-
   </main>
 
-  <script>
-    // State
-    let currentConvertFile = null;
-    let chosenOutputFolder = null;
-    let lastResultPath = null;
-
-    let selectedMergeFiles = [];
-    let toolSelectedFiles = {
-      split: null,
-      compress: null,
-      extract: null,
-      rotate: null,
-      watermark: null,
-      sign: null,
-      sec: null
-    };
-
-    let selectedSignatureFile = null;
-    let lastToolResultPath = null;
-
-    let currentBatchFiles = [];
-    let chosenBatchFolder = null;
-
-    // ================= Modern Toast Notification System (XSS-safe) =================
-    function showToast(message, type = 'info', duration = 3500, options = {}) {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-
-      const toast = document.createElement('div');
-      toast.className = `toast toast-${type}`;
-
-      let iconSvg = '';
-      if (type === 'success') {
-        iconSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>';
-      } else if (type === 'error') {
-        iconSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
-      } else if (type === 'warning') {
-        iconSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
-      } else {
-        iconSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
-      }
-
-      const iconWrap = document.createElement('span');
-      iconWrap.style.display = 'inline-flex';
-      iconWrap.innerHTML = iconSvg;
-
-      const textSpan = document.createElement('span');
-      textSpan.style.flex = '1';
-      textSpan.textContent = String(message ?? '');
-
-      toast.appendChild(iconWrap);
-      toast.appendChild(textSpan);
-
-      if (options.actionLabel && typeof options.onAction === 'function') {
-        const actionBtn = document.createElement('button');
-        actionBtn.className = 'toast-action-btn';
-        actionBtn.textContent = options.actionLabel;
-        actionBtn.onclick = () => {
-          toast.remove();
-          options.onAction();
-        };
-        toast.appendChild(actionBtn);
-      }
-
-      const closeBtn = document.createElement('button');
-      closeBtn.className = 'toast-close-btn';
-      closeBtn.textContent = '✕';
-      closeBtn.onclick = () => toast.remove();
-      toast.appendChild(closeBtn);
-
-      container.appendChild(toast);
-
-      if (!options.persist && duration > 0) {
-        setTimeout(() => {
-          toast.style.opacity = '0';
-          toast.style.transform = 'translateX(100%)';
-          setTimeout(() => toast.remove(), 250);
-        }, duration);
-      }
-    }
-
-    // ================= Session History =================
-    async function toggleHistoryDrawer(show) {
-      const overlay = document.getElementById('history-overlay');
-      const drawer = document.getElementById('history-drawer');
-      const shouldShow = show !== undefined ? show : !drawer.classList.contains('active');
-
-      if (shouldShow) {
-        overlay.classList.add('active');
-        drawer.classList.add('active');
-        await refreshHistoryUI();
-      } else {
-        overlay.classList.remove('active');
-        drawer.classList.remove('active');
-      }
-    }
-
-    async function refreshHistoryUI() {
-      try {
-        if (!window.pywebview || !window.pywebview.api || !window.pywebview.api.get_history) return;
-        const list = await window.pywebview.api.get_history();
-        const container = document.getElementById('history-list');
-        const badge = document.getElementById('history-badge');
-
-        if (!list || list.length === 0) {
-          container.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 30px 10px; font-size: 13px;">Aún no has convertido ningún archivo en esta sesión.</div>';
-          if (badge) badge.style.display = 'none';
-          return;
-        }
-
-        if (badge) {
-          badge.textContent = list.length;
-          badge.style.display = 'inline-block';
-        }
-
-        container.innerHTML = '';
-        list.forEach((item) => {
-          const card = document.createElement('div');
-          card.className = 'history-card';
-          card.innerHTML = `
-            <div class="history-card-top">
-              <span class="history-type-badge">${item.type || 'Conversión'}</span>
-              <span class="history-time">${item.time || ''}</span>
-            </div>
-            <div class="history-card-name" title="${item.name}">${item.name}</div>
-            <div class="history-card-actions">
-              <button class="btn-secondary" style="font-size: 11.5px; padding: 4px 10px;" onclick="window.pywebview.api.open_file('${item.path.replace(/\\/g, '\\\\')}')">Abrir</button>
-              <button class="btn-secondary" style="font-size: 11.5px; padding: 4px 10px;" onclick="window.pywebview.api.open_folder('${item.path.replace(/\\/g, '\\\\')}')">Carpeta</button>
-            </div>
-          `;
-          container.appendChild(card);
-        });
-      } catch (err) {
-        console.warn('History refresh error:', err);
-      }
-    }
-
-    async function onClearHistory() {
-      try {
-        if (window.pywebview && window.pywebview.api && window.pywebview.api.clear_history) {
-          await window.pywebview.api.clear_history();
-          await refreshHistoryUI();
-          showToast('Historial de la sesión limpiado', 'info');
-        }
-      } catch (err) {
-        console.error(err);
-      }
-    }
-
-    // ================= Navigation =================
-    function switchNav(tabName) {
-      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-
-      if (tabName === 'converter') {
-        document.querySelectorAll('.nav-item')[0].classList.add('active');
-        document.getElementById('tab-converter').classList.add('active');
-      } else if (tabName === 'pdf-tools') {
-        document.querySelectorAll('.nav-item')[1].classList.add('active');
-        document.getElementById('tab-pdf-tools').classList.add('active');
-      } else if (tabName === 'about') {
-        document.querySelectorAll('.nav-item')[3].classList.add('active');
-        document.getElementById('tab-about').classList.add('active');
-      }
-    }
-
-    function switchTool(toolName) {
-      document.querySelectorAll('.tool-tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.tool-panel').forEach(p => p.classList.remove('active'));
-      event.currentTarget.classList.add('active');
-      const panel = document.getElementById('tool-' + toolName);
-      if (panel) panel.classList.add('active');
-    }
-
-    function toggleTheme() {
-      const isDark = document.documentElement.classList.toggle('dark');
-      document.documentElement.classList.toggle('light', !isDark);
-      document.getElementById('theme-label').textContent = isDark ? '🌙 Modo Oscuro' : '☀️ Modo Claro';
-    }
-
-    // ================= Native Drag & Drop Helpers =================
-    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
-      window.addEventListener(evt, e => {
-        e.preventDefault();
-        e.stopPropagation();
-      }, false);
-      document.body.addEventListener(evt, e => {
-        e.preventDefault();
-        e.stopPropagation();
-      }, false);
-    });
-
-    function setupDropzoneDnd(elemId, onFilesCallback) {
-      const el = document.getElementById(elemId);
-      if (!el) return;
-
-      ['dragenter', 'dragover'].forEach(evt => {
-        el.addEventListener(evt, e => {
-          e.preventDefault();
-          e.stopPropagation();
-          el.classList.add('dragover');
-        }, false);
-      });
-
-      ['dragleave', 'drop'].forEach(evt => {
-        el.addEventListener(evt, e => {
-          e.preventDefault();
-          e.stopPropagation();
-          el.classList.remove('dragover');
-        }, false);
-      });
-
-      el.addEventListener('drop', async e => {
-        e.preventDefault();
-        e.stopPropagation();
-        el.classList.remove('dragover');
-
-        const dt = e.dataTransfer;
-        if (dt && dt.files && dt.files.length > 0) {
-          await onFilesCallback(dt.files);
-        }
-      }, false);
-    }
-
-    async function getFilesInfoFromDrop(files) {
-      const fileList = Array.from(files);
-      const infos = [];
-      for (const f of fileList) {
-        if (f.path) {
-          try {
-            const info = await window.pywebview.api.load_file_from_path(f.path);
-            if (info) infos.push(info);
-          } catch (err) {
-            console.warn('load_file_from_path error:', err);
-          }
-        } else {
-          try {
-            const info = await new Promise((resolve) => {
-              const reader = new FileReader();
-              reader.onload = async (e) => {
-                try {
-                  const res = await window.pywebview.api.load_dropped_base64(f.name, e.target.result);
-                  resolve(res);
-                } catch (err2) {
-                  resolve(null);
-                }
-              };
-              reader.onerror = () => resolve(null);
-              reader.readAsDataURL(f);
-            });
-            if (info) infos.push(info);
-          } catch (err) {
-            console.warn('load_dropped_base64 error:', err);
-          }
-        }
-      }
-      return infos;
-    }
-
-    // Notifications & Preload
-    function triggerDesktopNotification(title, message) {
-      try {
-        if ('Notification' in window && Notification.permission === 'granted') {
-          new Notification(title, { body: message, silent: false });
-        }
-      } catch (err) {
-        console.warn('Desktop notification warning:', err);
-      }
-    }
-
-    async function checkInitialFile() {
-      try {
-        if (window.pywebview && window.pywebview.api && window.pywebview.api.get_initial_file) {
-          const initFile = await window.pywebview.api.get_initial_file();
-          if (initFile) {
-            setLoadedConvertFile(initFile);
-          }
-        }
-      } catch (e) {
-        console.warn('Initial file check error:', e);
-      }
-    }
-
-    let _appBootstrapped = false;
-    let isAiOrBatchBusy = false;
-    let _activeAiOpId = 0;
-    let _pendingUpdateInfo = null;
-    let _isUpdatingApp = false;
-
-    const AI_ERROR_CATALOG = {
-      MODEL_MISSING: {
-        message: 'El modelo de IA local (u2net.onnx) no se encontró. Reinstala el paquete completo offline.',
-        persist: true,
-        updatePillMissing: true,
-      },
-      MODEL_CORRUPT: {
-        message: 'El modelo de IA local está dañado o su firma SHA-256 no coincide.',
-        persist: true,
-        updatePillMissing: true,
-      },
-      PERMISSION_DENIED: {
-        message: 'No hay permisos de escritura en la carpeta de destino.',
-        persist: true,
-        actionLabel: 'Elegir otra carpeta',
-        onAction: () => onChooseFolder(),
-      },
-      ANIMATED_UNSUPPORTED: {
-        message: 'Las imágenes animadas o multipágina (GIF, WebP animado, APNG, TIFF) no son compatibles.',
-        persist: false,
-      },
-      IMAGE_TOO_LARGE: {
-        message: 'La imagen supera el límite seguro de 40 megapíxeles.',
-        persist: false,
-      },
-      UNSUPPORTED_FORMAT: {
-        message: 'Formato no compatible. Usa PNG, JPG, JPEG, WEBP, BMP o TIFF.',
-        persist: false,
-      },
-      BUSY: {
-        message: 'Ya hay una operación de IA en curso. Espera unos segundos.',
-        persist: false,
-      },
-      WORKER_CRASHED: {
-        message: 'El motor de IA se detuvo de forma aislada para proteger la aplicación. Puedes reintentar.',
-        persist: true,
-        actionLabel: 'Reintentar',
-        onAction: () => onRemoveBackground(),
-      },
-      WORKER_TIMEOUT: {
-        message: 'La operación de IA excedió el tiempo límite (120 s).',
-        persist: true,
-      },
-      PROCESSING_ERROR: {
-        message: 'Ocurrió un error al procesar la imagen en el motor local.',
-        persist: false,
-      },
-    };
-
-    function setAiOrBatchBusy(busy, opId, triggerBtn = null, triggerSpan = null, busyLabel = 'Procesando en proceso aislado...') {
-      const targetIds = ['ai-remove-bg-btn', 'batch-start-btn', 'conv-start-btn'];
-      if (busy) {
-        isAiOrBatchBusy = true;
-        for (const id of targetIds) {
-          const el = document.getElementById(id);
-          if (!el) continue;
-          if (!el.dataset.originalLabel) {
-            el.dataset.originalLabel = el.textContent.trim();
-          }
-          el.disabled = true;
-        }
-        if (triggerSpan) {
-          if (!triggerSpan.dataset.originalLabel) {
-            triggerSpan.dataset.originalLabel = triggerSpan.textContent.trim();
-          }
-          triggerSpan.textContent = '';
-          const spinner = document.createElement('div');
-          spinner.className = 'spinner';
-          triggerSpan.appendChild(spinner);
-          triggerSpan.appendChild(document.createTextNode(' ' + busyLabel));
-        }
-        return;
-      }
-
-      if (opId !== _activeAiOpId) return;
-      isAiOrBatchBusy = false;
-      for (const id of targetIds) {
-        const el = document.getElementById(id);
-        if (!el) continue;
-        el.disabled = false;
-      }
-      if (triggerSpan && triggerSpan.dataset.originalLabel) {
-        triggerSpan.textContent = triggerSpan.dataset.originalLabel;
-      }
-    }
-
-    async function refreshAiStatusPill() {
-      const pill = document.getElementById('ai-status-pill');
-      if (!pill || !window.pywebview?.api?.check_ai_model_status) return;
-      try {
-        const status = await window.pywebview.api.check_ai_model_status();
-        pill.classList.remove('ready', 'missing');
-        if (status && status.available) {
-          pill.classList.add('ready');
-          pill.textContent = '● IA Local Lista';
-          pill.title = String(status.model_path || status.message || '');
-        } else {
-          pill.classList.add('missing');
-          pill.textContent = '● IA Offline No Disponible';
-          pill.title = String((status && status.message) || 'Modelo u2net.onnx no encontrado');
-        }
-      } catch (e) {
-        pill.classList.remove('ready');
-        pill.classList.add('missing');
-        pill.textContent = '● Estado IA desconocido';
-        pill.title = String(e || '');
-      }
-    }
-
-    async function checkAppUpdates(manual = false) {
-      if (!window.pywebview?.api?.check_for_updates) return;
-      const checkBtn = document.getElementById('btn-check-updates');
-      if (manual && checkBtn) {
-        if (!checkBtn.dataset.originalLabel) {
-          checkBtn.dataset.originalLabel = checkBtn.textContent.trim();
-        }
-        checkBtn.disabled = true;
-        checkBtn.textContent = '⏳ Buscando...';
-      }
-      try {
-        const info = await window.pywebview.api.check_for_updates();
-        const hasValidAsset = Boolean(
-          info && info.update_available && info.download_url && info.filename
-        );
-        if (hasValidAsset) {
-          _pendingUpdateInfo = info;
-          const banner = document.getElementById('update-banner');
-          const title = document.getElementById('update-banner-title');
-          const notes = document.getElementById('update-banner-notes');
-          if (title) title.textContent = `Nueva versión disponible: ${String(info.tag_name || '')}`;
-          if (notes) notes.textContent = String(info.notes || 'Mejoras de estabilidad y rendimiento.');
-          if (banner) banner.classList.add('active');
-        } else if (manual) {
-          showToast('Ya estás en la última versión disponible.', 'info');
-        }
-      } catch (e) {
-        if (manual) {
-          showToast('No se pudo comprobar actualizaciones. Verifica tu conexión.', 'warning');
-        }
-      } finally {
-        if (manual && checkBtn) {
-          checkBtn.disabled = false;
-          checkBtn.textContent = checkBtn.dataset.originalLabel || '🔄 Buscar actualizaciones';
-        }
-      }
-    }
-
-    function onManualCheckUpdates() {
-      checkAppUpdates(true);
-    }
-
-    function dismissUpdateBanner() {
-      if (_isUpdatingApp) return;
-      const banner = document.getElementById('update-banner');
-      if (banner) banner.classList.remove('active');
-    }
-
-    function onPromptUpdateConfirm() {
-      if (!_pendingUpdateInfo || !_pendingUpdateInfo.download_url || !_pendingUpdateInfo.filename) return;
-      if (isAiOrBatchBusy) {
-        showToast('Espera a que termine la operación actual antes de actualizar.', 'warning');
-        return;
-      }
-      const box = document.getElementById('update-confirm-box');
-      if (box) box.style.display = 'flex';
-    }
-
-    function cancelUpdateConfirm() {
-      if (_isUpdatingApp) return;
-      const box = document.getElementById('update-confirm-box');
-      if (box) box.style.display = 'none';
-    }
-
-    window.onUpdateDownloadProgress = function(downloaded, total, percent) {
-      const fill = document.getElementById('update-progress-fill');
-      const label = document.getElementById('update-progress-label');
-      if (!fill || !label) return;
-
-      if (!Number.isFinite(total) || total <= 0) {
-        fill.classList.add('indeterminate');
-        const mb = Number.isFinite(downloaded) ? (downloaded / (1024 * 1024)).toFixed(1) : '0.0';
-        label.textContent = `Descargando actualización (${mb} MB)...`;
-        return;
-      }
-
-      fill.classList.remove('indeterminate');
-      const clamped = Number.isFinite(percent) ? Math.max(0, Math.min(100, percent)) : 0;
-      fill.style.width = clamped.toFixed(1) + '%';
-      label.textContent = clamped >= 100
-        ? 'Descarga completa. Preparando reinicio...'
-        : `Descargando actualización: ${clamped.toFixed(0)}%`;
-    };
-
-    async function confirmAndInstallUpdate() {
-      if (_isUpdatingApp) return;
-      if (isAiOrBatchBusy) {
-        showToast('Espera a que termine la operación actual antes de actualizar.', 'warning');
-        return;
-      }
-      if (!_pendingUpdateInfo || !_pendingUpdateInfo.download_url || !_pendingUpdateInfo.filename) {
-        showToast('Información de actualización incompleta.', 'error');
-        return;
-      }
-
-      const confirmBtn = document.getElementById('update-confirm-btn');
-      const cancelBtn = document.getElementById('update-cancel-btn');
-      const startBtn = document.getElementById('update-start-btn');
-      const progressWrap = document.getElementById('update-progress-wrap');
-
-      _isUpdatingApp = true;
-      if (confirmBtn) {
-        if (!confirmBtn.dataset.originalLabel) confirmBtn.dataset.originalLabel = confirmBtn.textContent.trim();
-        confirmBtn.disabled = true;
-        confirmBtn.textContent = 'Descargando...';
-      }
-      if (cancelBtn) cancelBtn.disabled = true;
-      if (startBtn) startBtn.disabled = true;
-      if (progressWrap) progressWrap.style.display = 'flex';
-
-      try {
-        const res = await window.pywebview.api.download_and_install_update(
-          _pendingUpdateInfo.download_url,
-          _pendingUpdateInfo.filename,
-          _pendingUpdateInfo.sha256sums_url || null
-        );
-        if (res && res.success) {
-          if (confirmBtn) confirmBtn.textContent = 'Instalando y reiniciando...';
-          return;
-        }
-        throw new Error((res && res.error_message) || 'Fallo al instalar la actualización.');
-      } catch (err) {
-        _isUpdatingApp = false;
-        if (confirmBtn) {
-          confirmBtn.disabled = false;
-          confirmBtn.textContent = confirmBtn.dataset.originalLabel || 'Confirmar y reiniciar';
-        }
-        if (cancelBtn) cancelBtn.disabled = false;
-        if (startBtn) startBtn.disabled = false;
-        showToast(String(err.message || err), 'error', 0, { persist: true });
-      }
-    }
-
-    async function loadUserSettings() {
-      if (!window.pywebview?.api?.get_settings) return;
-      try {
-        const s = await window.pywebview.api.get_settings();
-        if (s && s.theme === 'light') {
-          document.body.classList.add('light-theme');
-          const lbl = document.getElementById('theme-label');
-          if (lbl) lbl.textContent = '☀️ Modo Claro';
-        }
-        if (s && s.default_output_dir && !chosenOutputFolder) {
-          chosenOutputFolder = s.default_output_dir;
-          const fBtn = document.getElementById('conv-folder-btn');
-          if (fBtn) fBtn.textContent = '📁 ' + s.default_output_dir;
-        }
-      } catch (e) {
-        console.warn('Settings load error:', e);
-      }
-    }
-
-    async function consumePendingIpcFiles() {
-      if (!window.pywebview?.api?.consume_pending_files) return;
-      try {
-        const files = await window.pywebview.api.consume_pending_files();
-        if (Array.isArray(files) && files.length > 0 && window.pywebview?.api?.load_file_from_path) {
-          const info = await window.pywebview.api.load_file_from_path(files[0]);
-          if (info && info.success) {
-            setLoadedConvertFile(info);
-            showToast(`Archivo recibido: ${info.filename || files[0]}`, 'info');
-          }
-        }
-      } catch (e) {
-        console.warn('IPC files error:', e);
-      }
-    }
-
-    window.onExternalFilesReceived = function() {
-      consumePendingIpcFiles();
-    };
-
-    async function onExportDiagnostics() {
-      if (!window.pywebview?.api?.export_diagnostic_report) return;
-      try {
-        const res = await window.pywebview.api.export_diagnostic_report(chosenOutputFolder);
-        if (res && res.success) {
-          showToast(`Reporte de diagnóstico guardado: ${res.filename}`, 'success');
-        } else {
-          showToast(`No se pudo exportar diagnóstico: ${(res && res.error_message) || 'Error'}`, 'error');
-        }
-      } catch (e) {
-        showToast(`Error exportando diagnóstico: ${e}`, 'error');
-      }
-    }
-
-    function bootstrapApp() {
-      if (_appBootstrapped || !window.pywebview?.api) return;
-      _appBootstrapped = true;
-      loadUserSettings();
-      checkInitialFile();
-      consumePendingIpcFiles();
-      refreshHistoryUI();
-      refreshAiStatusPill();
-      setTimeout(() => checkAppUpdates(false), 1200);
-      if ('Notification' in window && Notification.permission === 'default') {
-        Notification.requestPermission();
-      }
-    }
-
-    window.addEventListener('pywebviewready', bootstrapApp);
-    if (window.pywebview?.api) {
-      bootstrapApp();
-    }
-
-    // Real-Time Batch Progress Handler (invoked by backend Python threads)
-    window.onBatchProgressUpdate = function(current, total, filename) {
-      const percent = Math.round((current / total) * 100);
-      const fill = document.getElementById('batch-progress-fill');
-      const label = document.getElementById('batch-progress-label');
-      const pText = document.getElementById('batch-progress-percent');
-
-      if (fill) fill.style.width = percent + '%';
-      if (pText) pText.textContent = percent + '%';
-      if (label) label.textContent = `Procesando ${current} de ${total}: ${filename}`;
-    };
-
-    // Keyboard shortcuts (Escape key clears selection)
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        const drawer = document.getElementById('history-drawer');
-        if (drawer && drawer.classList.contains('active')) {
-          toggleHistoryDrawer(false);
-          return;
-        }
-
-        const activeTab = document.querySelector('.tab-content.active');
-        if (activeTab && activeTab.id === 'tab-converter') {
-          if (currentConvertFile || currentBatchFiles.length > 0) {
-            onClearConvertFile();
-          }
-        } else if (activeTab && activeTab.id === 'tab-pdf-tools') {
-          const activeToolPanel = document.querySelector('.tool-panel.active');
-          if (activeToolPanel) {
-            const toolName = activeToolPanel.id.replace('tool-', '');
-            if (toolName === 'merge') {
-              if (selectedMergeFiles.length > 0) onClearMergeFiles();
-            } else {
-              if (toolSelectedFiles[toolName]) onClearToolFile(toolName);
-            }
-          }
-        }
-      }
-    });
-
-    window.addEventListener('DOMContentLoaded', () => {
-      if (window.pywebview && window.pywebview.api) {
-        checkInitialFile();
-      }
-
-      // Universal Converter Dropzones (Allows dropping directly onto dropzone or cards)
-      ['conv-dropzone', 'conv-card', 'conv-batch-card'].forEach(id => {
-        setupDropzoneDnd(id, async (files) => {
-          const infos = await getFilesInfoFromDrop(files);
-          if (!infos || infos.length === 0) return;
-          if (infos.length === 1) {
-            setLoadedConvertFile(infos[0]);
-            showToast(`Archivo "${infos[0].name}" cargado`, 'success');
-          } else {
-            setLoadedBatchFiles(infos);
-            showToast(`${infos.length} archivos cargados en modo lote`, 'success');
-          }
-        });
-      });
-
-      // PDF Merge Dropzones
-      ['merge-dropzone', 'merge-list-card'].forEach(id => {
-        setupDropzoneDnd(id, async (files) => {
-          const infos = await getFilesInfoFromDrop(files);
-          if (!infos || infos.length === 0) return;
-          const pdfInfos = infos.filter(f => f.extension.toLowerCase() === 'pdf');
-          const nonPdfCount = infos.length - pdfInfos.length;
-          if (nonPdfCount > 0) {
-            showToast(`Se omitieron ${nonPdfCount} archivo(s) porque no eran PDF`, 'warning');
-          }
-          if (pdfInfos.length > 0) {
-            selectedMergeFiles = [...selectedMergeFiles, ...pdfInfos];
-            renderMergeList();
-            showToast(`${pdfInfos.length} archivo(s) PDF añadido(s) a la lista`, 'success');
-          }
-        });
-      });
-
-      // Individual PDF Tools Dropzones (Supports dropping on dropzone or card)
-      const pdfTools = ['split', 'compress', 'extract', 'rotate', 'watermark', 'sign', 'sec', 'ocr'];
-      pdfTools.forEach(tool => {
-        ['dropzone', 'card'].forEach(type => {
-          const elemId = `${tool}-${type}`;
-          setupDropzoneDnd(elemId, async (files) => {
-            const infos = await getFilesInfoFromDrop(files);
-            if (!infos || infos.length === 0) return;
-            const file = infos[0];
-            if (file.extension.toLowerCase() !== 'pdf') {
-              showToast(`El archivo "${file.name}" no es un PDF. Por favor arrastra un archivo con extensión .pdf`, 'warning');
-              return;
-            }
-            applyToolFile(tool, file);
-            showToast(`PDF cargado en ${getToolDisplayName(tool)}`, 'success');
-          });
-        });
-      });
-    });
-
-    function getToolDisplayName(tool) {
-      const names = {
-        split: 'Dividir',
-        compress: 'Comprimir',
-        extract: 'Extraer Fotos',
-        rotate: 'Rotar',
-        watermark: 'Marca de Agua',
-        sign: 'Firmar PDF',
-        sec: 'Seguridad',
-        ocr: 'OCR Local'
-      };
-      return names[tool] || tool;
-    }
-
-    // ================= Universal Converter =================
-    async function onSelectConvertFile() {
-      try {
-        const file = await window.pywebview.api.select_file();
-        if (file) {
-          setLoadedConvertFile(file);
-          showToast(`Archivo "${file.name}" cargado`, 'success');
-        }
-      } catch (err) {
-        console.error(err);
-      }
-    }
-
-    function onClearConvertFile() {
-      currentConvertFile = null;
-      currentBatchFiles = [];
-      document.getElementById('conv-card').style.display = 'none';
-      document.getElementById('conv-batch-card').style.display = 'none';
-      document.getElementById('conv-dropzone').style.display = 'flex';
-      hideStatus('conv-status');
-      showToast('Archivo deseleccionado', 'info');
-    }
-
-    function setLoadedConvertFile(file) {
-      currentConvertFile = file;
-      document.getElementById('conv-dropzone').style.display = 'none';
-      document.getElementById('conv-batch-card').style.display = 'none';
-      document.getElementById('conv-card').style.display = 'flex';
-      document.getElementById('conv-filename').textContent = file.name;
-      document.getElementById('conv-filesize').textContent = file.size;
-
-      // Thumbnail preview
-      const thumbImg = document.getElementById('conv-thumbnail-img');
-      if (file.thumbnail) {
-        thumbImg.src = file.thumbnail;
-        thumbImg.style.display = 'block';
-      } else {
-        thumbImg.style.display = 'none';
-      }
-
-      // Badge color styling
-      const badge = document.getElementById('conv-badge');
-      badge.textContent = file.extension;
-      badge.className = 'file-badge';
-      const ext = file.extension.toLowerCase();
-      if (ext === 'pdf') badge.classList.add('badge-pdf');
-      else if (ext === 'docx' || ext === 'doc') badge.classList.add('badge-docx');
-      else if (ext === 'xlsx' || ext === 'xls') badge.classList.add('badge-xlsx');
-      else if (ext === 'pptx' || ext === 'ppt') badge.classList.add('badge-pptx');
-      else if (ext === 'heic' || ext === 'heif') badge.classList.add('badge-heic');
-      else if (file.is_image) badge.classList.add('badge-img');
-
-      // Contextual controls
-      const aiContainer = document.getElementById('ai-remove-bg-container');
-      const imgCompressContainer = document.getElementById('image-compress-container');
-      if (file.is_image) {
-        aiContainer.style.display = 'block';
-        if (imgCompressContainer) imgCompressContainer.style.display = 'block';
-      } else {
-        aiContainer.style.display = 'none';
-        if (imgCompressContainer) imgCompressContainer.style.display = 'none';
-      }
-
-      const excelContainer = document.getElementById('excel-options-container');
-      if (file.is_excel) {
-        excelContainer.style.display = 'block';
-      } else {
-        excelContainer.style.display = 'none';
-      }
-
-      const select = document.getElementById('conv-format-select');
-      select.innerHTML = '';
-      if (file.supported_targets && file.supported_targets.length > 0) {
-        file.supported_targets.forEach(tgt => {
-          const opt = document.createElement('option');
-          opt.value = tgt;
-          opt.textContent = tgt.toUpperCase();
-          select.appendChild(opt);
-        });
-        document.getElementById('conv-start-btn').disabled = false;
-      } else {
-        const opt = document.createElement('option');
-        opt.textContent = 'Sin formatos compatibles';
-        select.appendChild(opt);
-        document.getElementById('conv-start-btn').disabled = true;
-      }
-      hideStatus('conv-status');
-    }
-
-    async function onRemoveBackground() {
-      if (!currentConvertFile) return;
-      if (isAiOrBatchBusy) {
-        showToast(AI_ERROR_CATALOG.BUSY.message, 'warning');
-        return;
-      }
-
-      const btn = document.getElementById('ai-remove-bg-btn');
-      const textSpan = document.getElementById('ai-remove-text');
-      const opId = ++_activeAiOpId;
-      let receivedBusy = false;
-
-      setAiOrBatchBusy(true, opId, btn, textSpan, 'Procesando en proceso aislado...');
-      hideStatus('conv-status');
-
-      try {
-        const res = await window.pywebview.api.remove_image_bg(currentConvertFile.path, chosenOutputFolder);
-        if (res && (res.ok || res.success)) {
-          lastResultPath = res.output_path;
-          let successMsg = `¡Fondo eliminado con éxito! Guardado en: ${res.filename}`;
-          const validDims = (
-            res.downscaled === true
-            && typeof res.original_width === 'number' && Number.isFinite(res.original_width)
-            && typeof res.original_height === 'number' && Number.isFinite(res.original_height)
-            && typeof res.width === 'number' && Number.isFinite(res.width)
-            && typeof res.height === 'number' && Number.isFinite(res.height)
-          );
-          if (validDims) {
-            successMsg += ` (Imagen optimizada de ${res.original_width}×${res.original_height} a ${res.width}×${res.height} px)`;
-          }
-          showStatus('conv-status', `✔ ${successMsg}`, 'success');
-          showToast(successMsg, 'success');
-          triggerDesktopNotification('ArchiveConverter', successMsg);
-          refreshHistoryUI();
-        } else {
-          const code = (res && res.error_code) || 'PROCESSING_ERROR';
-          if (code === 'BUSY') receivedBusy = true;
-          const meta = AI_ERROR_CATALOG[code] || AI_ERROR_CATALOG.PROCESSING_ERROR;
-          const detail = (res && (res.message || res.error_message)) || meta.message;
-          if (meta.updatePillMissing) {
-            const pill = document.getElementById('ai-status-pill');
-            if (pill) {
-              pill.classList.remove('ready');
-              pill.classList.add('missing');
-              pill.textContent = '● IA Offline No Disponible';
-              pill.title = String(detail);
-            }
-          }
-          showStatus('conv-status', `✖ ${meta.message}`, 'error');
-          showToast(detail || meta.message, code === 'BUSY' ? 'warning' : 'error', 4500, {
-            persist: Boolean(meta.persist),
-            actionLabel: meta.actionLabel || null,
-            onAction: meta.onAction || null,
-          });
-        }
-      } catch (err) {
-        const errMsg = String(err?.message || err || 'Error inesperado');
-        showStatus('conv-status', `✖ Error inesperado: ${errMsg}`, 'error');
-        showToast(`Error inesperado: ${errMsg}`, 'error', 0, { persist: true });
-      } finally {
-        if (!receivedBusy) {
-          setAiOrBatchBusy(false, opId, btn, textSpan);
-        }
-      }
-    }
-
-    async function onCompressImage() {
-      if (!currentConvertFile) return;
-      const targetVal = document.getElementById('img-target-size-select').value;
-      const maxKb = targetVal === 'none' ? null : parseInt(targetVal);
-
-      hideStatus('conv-status');
-      showToast('Optimizando y comprimiendo imagen...', 'info');
-
-      try {
-        const res = await window.pywebview.api.compress_image(
-          currentConvertFile.path,
-          maxKb,
-          80,
-          chosenOutputFolder
-        );
-
-        if (res.success) {
-          lastResultPath = res.output_path;
-          const msg = `¡Imagen optimizada! Reducción: ${res.reduction_percent}% (${res.old_size} -> ${res.new_size})`;
-          showStatus('conv-status', `✔ ${msg}`, 'success');
-          showToast(msg, 'success');
-          triggerDesktopNotification('ArchiveConverter', msg);
-          refreshHistoryUI();
-        } else {
-          showStatus('conv-status', `✖ Error al comprimir: ${res.error_message}`, 'error');
-          showToast(`Error al comprimir: ${res.error_message}`, 'error');
-        }
-      } catch (err) {
-        showStatus('conv-status', `✖ Error inesperado: ${err}`, 'error');
-        showToast(`Error inesperado: ${err}`, 'error');
-      }
-    }
-
-    // ================= Batch Mode (Por Lotes) =================
-    async function onSelectBatchFiles() {
-      try {
-        const files = await window.pywebview.api.select_batch_files();
-        if (files && files.length > 0) {
-          if (files.length === 1) {
-            setLoadedConvertFile(files[0]);
-          } else {
-            setLoadedBatchFiles(files);
-          }
-        }
-      } catch (err) {
-        console.error(err);
-      }
-    }
-
-    async function setLoadedBatchFiles(files) {
-      currentBatchFiles = files;
-      document.getElementById('conv-dropzone').style.display = 'none';
-      document.getElementById('conv-card').style.display = 'none';
-      document.getElementById('conv-batch-card').style.display = 'flex';
-
-      const totalBytes = files.reduce((acc, f) => acc + (f.size_bytes || 0), 0);
-      let totalStr = totalBytes < 1024 * 1024 
-        ? `${(totalBytes / 1024).toFixed(1)} KB` 
-        : `${(totalBytes / (1024 * 1024)).toFixed(2)} MB`;
-
-      document.getElementById('batch-title').textContent = `${files.length} archivos seleccionados`;
-      document.getElementById('batch-total-size').textContent = `Total: ${totalStr}`;
-
-      const previewContainer = document.getElementById('batch-files-preview');
-      previewContainer.innerHTML = '';
-      files.forEach((f) => {
-        const item = document.createElement('div');
-        item.style.cssText = 'display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 4px 6px; border-bottom: 1px solid var(--border);';
-
-        const leftGroup = document.createElement('div');
-        leftGroup.style.cssText = 'display: flex; align-items: center; gap: 8px; overflow: hidden;';
-
-        const badge = document.createElement('span');
-        badge.className = 'file-badge';
-        badge.style.cssText = 'font-size: 9px; padding: 2px 5px;';
-        badge.textContent = f.extension;
-
-        const nameSpan = document.createElement('span');
-        nameSpan.style.cssText = 'white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 320px;';
-        nameSpan.textContent = f.name;
-
-        leftGroup.appendChild(badge);
-        leftGroup.appendChild(nameSpan);
-
-        const sizeSpan = document.createElement('span');
-        sizeSpan.style.cssText = 'color: var(--text-muted); font-size: 11px;';
-        sizeSpan.textContent = f.size;
-
-        item.appendChild(leftGroup);
-        item.appendChild(sizeSpan);
-        previewContainer.appendChild(item);
-      });
-
-      const paths = files.map(f => f.path);
-      const commonFormats = await window.pywebview.api.get_common_target_formats(paths);
-      const select = document.getElementById('batch-format-select');
-      select.innerHTML = '';
-
-      if (commonFormats && commonFormats.length > 0) {
-        commonFormats.forEach(fmt => {
-          const opt = document.createElement('option');
-          opt.value = fmt;
-          opt.textContent = fmt.toUpperCase();
-          select.appendChild(opt);
-        });
-        document.getElementById('batch-start-btn').disabled = false;
-      } else {
-        const opt = document.createElement('option');
-        opt.textContent = 'Sin formato común disponible';
-        select.appendChild(opt);
-        document.getElementById('batch-start-btn').disabled = true;
-      }
-      hideStatus('conv-status');
-    }
-
-    async function onChooseBatchFolder() {
-      try {
-        const folder = await window.pywebview.api.select_folder();
-        if (folder) {
-          chosenBatchFolder = folder;
-          document.getElementById('batch-folder-btn').textContent = '📁 ' + folder;
-        }
-      } catch (err) {
-        console.error(err);
-      }
-    }
-
-    async function onCancelBatch() {
-      const cancelBtn = document.getElementById('batch-cancel-btn');
-      if (cancelBtn) {
-        cancelBtn.disabled = true;
-        cancelBtn.textContent = '⏳ Cancelando...';
-      }
-      try {
-        if (window.pywebview?.api?.cancel_current_task) {
-          await window.pywebview.api.cancel_current_task();
-        }
-      } catch (e) {
-        console.warn('Cancel error:', e);
-      }
-    }
-
-    async function onStartBatchConversion() {
-      if (!currentBatchFiles || currentBatchFiles.length === 0) return;
-      if (isAiOrBatchBusy) {
-        showToast(AI_ERROR_CATALOG.BUSY.message, 'warning');
-        return;
-      }
-
-      const targetFmt = document.getElementById('batch-format-select').value;
-      const btn = document.getElementById('batch-start-btn');
-      const textSpan = document.getElementById('batch-btn-text');
-      const cancelBtn = document.getElementById('batch-cancel-btn');
-      const progressWrap = document.getElementById('batch-progress-wrap');
-      const progressFill = document.getElementById('batch-progress-fill');
-      const progressPercent = document.getElementById('batch-progress-percent');
-      const progressLabel = document.getElementById('batch-progress-label');
-
-      const opId = ++_activeAiOpId;
-      setAiOrBatchBusy(true, opId, btn, textSpan, 'Procesando en proceso aislado...');
-      if (cancelBtn) {
-        cancelBtn.style.display = 'inline-flex';
-        cancelBtn.disabled = false;
-        cancelBtn.textContent = '⏹ Cancelar lote';
-      }
-      hideStatus('conv-status');
-
-      if (progressWrap) {
-        progressWrap.style.display = 'flex';
-        progressFill.style.width = '0%';
-        progressPercent.textContent = '0%';
-        progressLabel.textContent = `Iniciando conversión (${currentBatchFiles.length} archivos)...`;
-      }
-
-      try {
-        const paths = currentBatchFiles.map(f => f.path);
-        const res = await window.pywebview.api.convert_batch(
-          paths,
-          targetFmt,
-          chosenBatchFolder
-        );
-
-        lastResultPath = res.output_dir;
-        let batchMsg = res.cancelled
-          ? `Lote cancelado. ${res.success_count} de ${res.total} completados antes de detener.`
-          : `¡Lote completado! ${res.success_count} de ${res.total} convertidos exitosamente`;
-        if (res.downscaled_count && res.downscaled_count > 0) {
-          batchMsg += ` (${res.downscaled_count} optimizadas a ≤2048 px)`;
-        }
-        showStatus(
-          'conv-status',
-          `${res.cancelled ? '⚠' : '✔'} ${batchMsg} (${res.failed_count} errores)`,
-          res.failed_count === 0 && !res.cancelled ? 'success' : 'error'
-        );
-        showToast(batchMsg, res.cancelled ? 'warning' : (res.failed_count === 0 ? 'success' : 'warning'));
-        triggerDesktopNotification('ArchiveConverter', batchMsg);
-        refreshHistoryUI();
-      } catch (err) {
-        showStatus('conv-status', `✖ Error en conversión por lotes: ${err}`, 'error');
-        showToast(`Error en conversión por lotes: ${err}`, 'error');
-      } finally {
-        setAiOrBatchBusy(false, opId, btn, textSpan);
-        if (cancelBtn) {
-          cancelBtn.style.display = 'none';
-          cancelBtn.disabled = false;
-        }
-        if (progressWrap) {
-          setTimeout(() => { progressWrap.style.display = 'none'; }, 2000);
-        }
-      }
-    }
-
-    async function onChooseFolder() {
-      try {
-        const folder = await window.pywebview.api.select_folder();
-        if (folder) {
-          chosenOutputFolder = folder;
-          document.getElementById('conv-folder-btn').textContent = '📁 ' + folder;
-        }
-      } catch (err) {
-        console.error(err);
-      }
-    }
-
-    async function onStartConversion() {
-      if (!currentConvertFile) return;
-      const targetFmt = document.getElementById('conv-format-select').value;
-      const btn = document.getElementById('conv-start-btn');
-      const textSpan = document.getElementById('conv-btn-text');
-      const progressWrap = document.getElementById('conv-progress-wrap');
-
-      btn.disabled = true;
-      textSpan.innerHTML = '<div class="spinner"></div> Convirtiendo...';
-      hideStatus('conv-status');
-      if (progressWrap) progressWrap.style.display = 'flex';
-
-      try {
-        const autoFit = document.getElementById('excel-autofit-check') ? document.getElementById('excel-autofit-check').checked : true;
-        const orientation = document.getElementById('excel-orientation-select') ? document.getElementById('excel-orientation-select').value : 'auto';
-
-        const res = await window.pywebview.api.convert_file(
-          currentConvertFile.path,
-          targetFmt,
-          chosenOutputFolder,
-          autoFit,
-          orientation
-        );
-
-        if (res.success) {
-          lastResultPath = res.output_path;
-          showStatus('conv-status', `✔ ¡Conversión exitosa en ${res.elapsed_seconds}s! (${res.filename})`, 'success');
-          showToast(`¡Conversión completada en ${res.elapsed_seconds}s!`, 'success');
-          triggerDesktopNotification('ArchiveConverter', `¡Conversión completada! Archivo: ${res.filename}`);
-          refreshHistoryUI();
-        } else {
-          showStatus('conv-status', `✖ Error: ${res.error_message}`, 'error');
-          showToast(`Error: ${res.error_message}`, 'error');
-        }
-      } catch (err) {
-        showStatus('conv-status', `✖ Error inesperado: ${err}`, 'error');
-        showToast(`Error inesperado: ${err}`, 'error');
-      } finally {
-        btn.disabled = false;
-        textSpan.textContent = '⚡ Iniciar Conversión';
-        if (progressWrap) progressWrap.style.display = 'none';
-      }
-    }
-
-    function openResultFile() {
-      if (lastResultPath) window.pywebview.api.open_file(lastResultPath);
-    }
-
-    function openResultFolder() {
-      if (lastResultPath) window.pywebview.api.open_folder(lastResultPath);
-    }
-
-    // ================= Interactive PDF Merge Tool =================
-    async function onSelectMergeFiles() {
-      const files = await window.pywebview.api.select_multiple_files();
-      if (files && files.length > 0) {
-        selectedMergeFiles = files;
-        renderMergeList();
-      }
-    }
-
-    async function onAddMoreMergeFiles() {
-      const files = await window.pywebview.api.select_multiple_files();
-      if (files && files.length > 0) {
-        selectedMergeFiles = [...selectedMergeFiles, ...files];
-        renderMergeList();
-        showToast(`${files.length} archivo(s) añadido(s)`, 'success');
-      }
-    }
-
-    function onClearMergeFiles() {
-      selectedMergeFiles = [];
-      renderMergeList();
-      showToast('Lista de PDFs vaciada', 'info');
-    }
-
-    function renderMergeList() {
-      const dropzone = document.getElementById('merge-dropzone');
-      const listCard = document.getElementById('merge-list-card');
-      const container = document.getElementById('merge-items-container');
-
-      if (!selectedMergeFiles || selectedMergeFiles.length === 0) {
-        dropzone.style.display = 'flex';
-        listCard.style.display = 'none';
-        return;
-      }
-
-      dropzone.style.display = 'none';
-      listCard.style.display = 'flex';
-      container.innerHTML = '';
-
-      selectedMergeFiles.forEach((file, index) => {
-        const item = document.createElement('div');
-        item.className = 'merge-item';
-
-        const pageInfo = file.page_count ? ` • ${file.page_count} pág${file.page_count > 1 ? 's' : ''}` : '';
-
-        item.innerHTML = `
-          <div class="merge-item-left">
-            <span class="merge-item-order">${index + 1}</span>
-            <div>
-              <div class="merge-item-name" title="${file.name}">${file.name}</div>
-              <div class="merge-item-meta">${file.size}${pageInfo}</div>
-            </div>
-          </div>
-          <div class="merge-item-actions">
-            <button class="btn-icon" title="Subir en el orden" onclick="moveMergeItem(${index}, -1)" ${index === 0 ? 'disabled style="opacity:0.3;"' : ''}>▲</button>
-            <button class="btn-icon" title="Bajar en el orden" onclick="moveMergeItem(${index}, 1)" ${index === selectedMergeFiles.length - 1 ? 'disabled style="opacity:0.3;"' : ''}>▼</button>
-            <button class="btn-icon danger" title="Eliminar de la lista" onclick="removeMergeItem(${index})">✕</button>
-          </div>
-        `;
-        container.appendChild(item);
-      });
-
-      const btn = document.getElementById('merge-btn');
-      if (selectedMergeFiles.length >= 2) {
-        btn.disabled = false;
-        btn.textContent = `⚡ Combinar ${selectedMergeFiles.length} PDFs en este orden`;
-      } else {
-        btn.disabled = true;
-        btn.textContent = 'Selecciona al menos 2 PDFs para unir';
-      }
-    }
-
-    function moveMergeItem(index, direction) {
-      const targetIndex = index + direction;
-      if (targetIndex < 0 || targetIndex >= selectedMergeFiles.length) return;
-      const temp = selectedMergeFiles[index];
-      selectedMergeFiles[index] = selectedMergeFiles[targetIndex];
-      selectedMergeFiles[targetIndex] = temp;
-      renderMergeList();
-    }
-
-    function removeMergeItem(index) {
-      selectedMergeFiles.splice(index, 1);
-      renderMergeList();
-      showToast('Archivo eliminado de la lista', 'info');
-    }
-
-    async function onExecuteMerge() {
-      if (selectedMergeFiles.length < 2) {
-        showToast('Debes seleccionar al menos dos archivos PDF para unirlos', 'warning');
-        return;
-      }
-      const toolProgress = document.getElementById('tool-progress-wrap');
-      if (toolProgress) toolProgress.style.display = 'flex';
-
-      try {
-        const paths = selectedMergeFiles.map(f => f.path);
-        const res = await window.pywebview.api.pdf_merge(paths);
-        handleToolResult(res, `¡${paths.length} PDFs combinados exitosamente!`);
-      } finally {
-        if (toolProgress) toolProgress.style.display = 'none';
-      }
-    }
-
-    // ================= Individual PDF Tools =================
-    async function onSelectToolFile(tool) {
-      try {
-        const file = await window.pywebview.api.select_file();
-        if (file) {
-          if (file.extension.toLowerCase() !== 'pdf') {
-            showToast(`El archivo "${file.name}" no es un PDF. Por favor selecciona un archivo con extensión .pdf`, 'warning');
-            return;
-          }
-          applyToolFile(tool, file);
-          showToast(`PDF cargado en ${getToolDisplayName(tool)}`, 'success');
-        }
-      } catch (err) {
-        console.error(err);
-      }
-    }
-
-    function onClearToolFile(tool) {
-      toolSelectedFiles[tool] = null;
-      const dropzone = document.getElementById(`${tool}-dropzone`);
-      const card = document.getElementById(`${tool}-card`);
-      if (dropzone) dropzone.style.display = 'flex';
-      if (card) card.style.display = 'none';
-
-      if (tool === 'sign') {
-        onClearSignatureImage();
-      }
-
-      hideStatus('tools-status');
-      showToast('Archivo deseleccionado', 'info');
-    }
-
-    function applyToolFile(tool, file) {
-      if (!file) return;
-      toolSelectedFiles[tool] = file;
-
-      const dropzone = document.getElementById(`${tool}-dropzone`);
-      const card = document.getElementById(`${tool}-card`);
-      if (dropzone) dropzone.style.display = 'none';
-      if (card) card.style.display = 'flex';
-
-      const thumb = document.getElementById(`${tool}-thumb`);
-      if (thumb) {
-        if (file.thumbnail) {
-          thumb.src = file.thumbnail;
-          thumb.style.display = 'block';
-        } else {
-          thumb.style.display = 'none';
-        }
-      }
-
-      const nameEl = document.getElementById(`${tool}-name`);
-      if (nameEl) nameEl.textContent = file.name;
-
-      const sizeEl = document.getElementById(`${tool}-size`);
-      if (sizeEl) {
-        const pageText = file.page_count ? ` • ${file.page_count} pág${file.page_count > 1 ? 's' : ''}` : '';
-        sizeEl.textContent = `${file.size}${pageText}`;
-      }
-
-      hideStatus('tools-status');
-    }
-
-    async function onSelectSignatureImage() {
-      const img = await window.pywebview.api.select_image_file();
-      if (img) {
-        selectedSignatureFile = img;
-        document.getElementById('sign-img-btn').textContent = `✔ Firma: ${img.name}`;
-        document.getElementById('sign-apply-btn').disabled = false;
-
-        const clearBtn = document.getElementById('sign-clear-img-btn');
-        if (clearBtn) clearBtn.style.display = 'block';
-
-        const previewWrap = document.getElementById('sign-preview-wrap');
-        const previewImg = document.getElementById('sign-preview-img');
-        if (img.thumbnail) {
-          previewImg.src = img.thumbnail;
-          previewWrap.style.display = 'flex';
-        } else {
-          previewWrap.style.display = 'none';
-        }
-        showToast('Imagen de firma cargada', 'success');
-      }
-    }
-
-    function onClearSignatureImage() {
-      selectedSignatureFile = null;
-      const imgBtn = document.getElementById('sign-img-btn');
-      if (imgBtn) imgBtn.textContent = '✍️ Seleccionar imagen de firma (PNG transparente recomendado)';
-      const clearBtn = document.getElementById('sign-clear-img-btn');
-      if (clearBtn) clearBtn.style.display = 'none';
-      const previewWrap = document.getElementById('sign-preview-wrap');
-      if (previewWrap) previewWrap.style.display = 'none';
-      const applyBtn = document.getElementById('sign-apply-btn');
-      if (applyBtn) applyBtn.disabled = true;
-      showToast('Firma deseleccionada', 'info');
-    }
-
-    function toggleSplitRange() {
-      const isRange = document.getElementById('split-mode-select').value === 'range';
-      document.getElementById('split-range-group').style.display = isRange ? 'flex' : 'none';
-    }
-
-    async function onExecuteSplit() {
-      const file = toolSelectedFiles['split'];
-      if (!file) {
-        showToast('Por favor selecciona un archivo PDF para dividir', 'warning');
-        return;
-      }
-      const mode = document.getElementById('split-mode-select').value;
-      const range = document.getElementById('split-range-input').value;
-      const toolProgress = document.getElementById('tool-progress-wrap');
-      if (toolProgress) toolProgress.style.display = 'flex';
-
-      try {
-        const res = await window.pywebview.api.pdf_split(file.path, mode, range);
-        handleToolResult(res, '¡PDF dividido exitosamente!');
-      } finally {
-        if (toolProgress) toolProgress.style.display = 'none';
-      }
-    }
-
-    async function onExecuteCompress() {
-      const file = toolSelectedFiles['compress'];
-      if (!file) {
-        showToast('Por favor selecciona un archivo PDF para comprimir', 'warning');
-        return;
-      }
-      const mode = document.getElementById('compress-mode-select')?.value || 'balanced';
-      const toolProgress = document.getElementById('tool-progress-wrap');
-      if (toolProgress) toolProgress.style.display = 'flex';
-
-      try {
-        const res = await window.pywebview.api.pdf_compress(file.path, mode);
-        if (res.success) {
-          handleToolResult(res, `¡Comprimido! Reducción: ${res.reduction_percent}% (${res.old_size} -> ${res.new_size})`);
-        } else {
-          handleToolResult(res);
-        }
-      } finally {
-        if (toolProgress) toolProgress.style.display = 'none';
-      }
-    }
-
-    async function onExecuteOcr() {
-      const file = toolSelectedFiles['ocr'];
-      if (!file) {
-        showToast('Por favor selecciona un archivo PDF para aplicar OCR', 'warning');
-        return;
-      }
-      const fmt = document.getElementById('ocr-format-select')?.value || 'txt';
-      const toolProgress = document.getElementById('tool-progress-wrap');
-      if (toolProgress) toolProgress.style.display = 'flex';
-
-      try {
-        const res = await window.pywebview.api.pdf_ocr(file.path, fmt);
-        handleToolResult(res, `¡OCR completado en formato ${fmt.toUpperCase()}!`);
-      } finally {
-        if (toolProgress) toolProgress.style.display = 'none';
-      }
-    }
-
-    async function onExecuteExtract() {
-      const file = toolSelectedFiles['extract'];
-      if (!file) {
-        showToast('Por favor selecciona un archivo PDF para extraer fotos', 'warning');
-        return;
-      }
-      const toolProgress = document.getElementById('tool-progress-wrap');
-      if (toolProgress) toolProgress.style.display = 'flex';
-
-      try {
-        const res = await window.pywebview.api.pdf_extract_images(file.path);
-        handleToolResult(res, `¡Se extrajeron ${res.count} imágenes con éxito!`);
-      } finally {
-        if (toolProgress) toolProgress.style.display = 'none';
-      }
-    }
-
-    async function onExecuteRotate() {
-      const file = toolSelectedFiles['rotate'];
-      if (!file) {
-        showToast('Por favor selecciona un archivo PDF para rotar', 'warning');
-        return;
-      }
-      const deg = parseInt(document.getElementById('rotate-deg-select').value);
-      const toolProgress = document.getElementById('tool-progress-wrap');
-      if (toolProgress) toolProgress.style.display = 'flex';
-
-      try {
-        const res = await window.pywebview.api.pdf_rotate(file.path, deg);
-        handleToolResult(res, `¡Documento rotado ${deg}° exitosamente!`);
-      } finally {
-        if (toolProgress) toolProgress.style.display = 'none';
-      }
-    }
-
-    async function onExecuteWatermark() {
-      const file = toolSelectedFiles['watermark'];
-      if (!file) {
-        showToast('Por favor selecciona un archivo PDF para la marca de agua', 'warning');
-        return;
-      }
-      const text = document.getElementById('watermark-text-input').value.trim();
-      if (!text) {
-        showToast('Por favor ingresa un texto para la marca de agua', 'warning');
-        return;
-      }
-      const toolProgress = document.getElementById('tool-progress-wrap');
-      if (toolProgress) toolProgress.style.display = 'flex';
-
-      try {
-        const res = await window.pywebview.api.pdf_watermark(file.path, text);
-        handleToolResult(res, '¡Marca de agua añadida con éxito!');
-      } finally {
-        if (toolProgress) toolProgress.style.display = 'none';
-      }
-    }
-
-    async function onExecuteSign() {
-      const file = toolSelectedFiles['sign'];
-      if (!file) {
-        showToast('Por favor selecciona el PDF a firmar', 'warning');
-        return;
-      }
-      if (!selectedSignatureFile) {
-        showToast('Por favor selecciona la imagen de tu firma', 'warning');
-        return;
-      }
-      const pos = document.getElementById('sign-position-select').value;
-      const page = parseInt(document.getElementById('sign-page-select').value);
-      const toolProgress = document.getElementById('tool-progress-wrap');
-      if (toolProgress) toolProgress.style.display = 'flex';
-
-      try {
-        const res = await window.pywebview.api.pdf_sign(file.path, selectedSignatureFile.path, pos, page);
-        handleToolResult(res, '¡Documento firmado y sellado exitosamente!');
-      } finally {
-        if (toolProgress) toolProgress.style.display = 'none';
-      }
-    }
-
-    async function onExecuteProtect() {
-      const file = toolSelectedFiles['sec'];
-      if (!file) {
-        showToast('Por favor selecciona un archivo PDF', 'warning');
-        return;
-      }
-      const pwd = document.getElementById('sec-pwd-input').value;
-      if (!pwd) {
-        showToast('Por favor ingresa una contraseña', 'warning');
-        return;
-      }
-      const toolProgress = document.getElementById('tool-progress-wrap');
-      if (toolProgress) toolProgress.style.display = 'flex';
-
-      try {
-        const res = await window.pywebview.api.pdf_protect(file.path, pwd);
-        handleToolResult(res, '¡PDF protegido con cifrado AES-256!');
-      } finally {
-        if (toolProgress) toolProgress.style.display = 'none';
-      }
-    }
-
-    async function onExecuteUnlock() {
-      const file = toolSelectedFiles['sec'];
-      if (!file) {
-        showToast('Por favor selecciona un archivo PDF', 'warning');
-        return;
-      }
-      const pwd = document.getElementById('sec-pwd-input').value;
-      if (!pwd) {
-        showToast('Ingresa la contraseña para desbloquear el documento', 'warning');
-        return;
-      }
-      const toolProgress = document.getElementById('tool-progress-wrap');
-      if (toolProgress) toolProgress.style.display = 'flex';
-
-      try {
-        const res = await window.pywebview.api.pdf_unlock(file.path, pwd);
-        handleToolResult(res, '¡PDF desbloqueado exitosamente!');
-      } finally {
-        if (toolProgress) toolProgress.style.display = 'none';
-      }
-    }
-
-    function handleToolResult(res, successMsg = 'Operación completada') {
-      if (res.success) {
-        lastToolResultPath = res.output_path;
-        showStatus('tools-status', `✔ ${successMsg}`, 'success');
-        showToast(successMsg, 'success');
-        triggerDesktopNotification('ArchiveConverter', successMsg);
-        refreshHistoryUI();
-      } else {
-        showStatus('tools-status', `✖ Error: ${res.error_message}`, 'error');
-        showToast(`Error: ${res.error_message}`, 'error');
-      }
-    }
-
-    function openToolResult() {
-      if (lastToolResultPath) window.pywebview.api.open_file(lastToolResultPath);
-    }
-
-    function showStatus(id, msg, type) {
-      const el = document.getElementById(id);
-      el.className = 'status-banner ' + type;
-      el.querySelector('span').textContent = msg;
-      el.style.display = 'flex';
-    }
-
-    function hideStatus(id) {
-      document.getElementById(id).style.display = 'none';
-    }
-  </script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

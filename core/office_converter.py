@@ -1,88 +1,23 @@
+import gc
 import os
 import shutil
 import subprocess
-import threading
-import gc
 from pathlib import Path
-from typing import Set, Optional, List, Any
+from typing import Any, Dict, Optional, Set
+
 from .base import BaseConverter
-
-# Bloqueo global de exclusión mutua para automatización COM de Microsoft Office (STA)
-# Evita colisiones de memoria, errores RPC_E_DISCONNECTED (0x80010108) y bloqueos en hilos concurrentes.
-OFFICE_COM_LOCK = threading.RLock()
-
-
-def _snapshot_pids(process_name: str) -> Set[int]:
-    """Captura los PIDs activos de un ejecutable (ej: EXCEL.EXE) antes de lanzar COM."""
-    pids: Set[int] = set()
-    try:
-        import psutil
-        target = process_name.lower()
-        for proc in psutil.process_iter(["pid", "name"]):
-            try:
-                name = (proc.info.get("name") or "").lower()
-                if name == target:
-                    pids.add(int(proc.info["pid"]))
-            except Exception:
-                continue
-    except Exception:
-        pass
-    return pids
-
-
-def _resolve_com_pid(app_obj: Any, process_name: str, before_pids: Set[int]) -> Optional[int]:
-    """Obtiene el PID exacto de la instancia COM recién creada vía HWND o delta de psutil."""
-    try:
-        import win32process
-        hwnd = getattr(app_obj, "Hwnd", None) or getattr(app_obj, "HWND", None)
-        if hwnd:
-            _, pid = win32process.GetWindowThreadProcessId(int(hwnd))
-            if pid and pid > 0:
-                return int(pid)
-    except Exception:
-        pass
-
-    try:
-        after_pids = _snapshot_pids(process_name)
-        new_pids = after_pids - before_pids
-        if new_pids:
-            return next(iter(new_pids))
-    except Exception:
-        pass
-    return None
-
-
-def _terminate_orphaned_pid(pid: Optional[int]) -> None:
-    """
-    Liquida de inmediato un proceso COM huérfano (EXCEL.EXE / POWERPNT.EXE)
-    cuando ocurre un fallo, timeout o el proceso no cierra tras Quit().
-    """
-    if not pid or pid <= 0:
-        return
-    try:
-        import psutil
-        if psutil.pid_exists(pid):
-            proc = psutil.Process(pid)
-            if proc.is_running():
-                proc.terminate()
-                try:
-                    proc.wait(timeout=2)
-                except psutil.TimeoutExpired:
-                    proc.kill()
-        return
-    except Exception:
-        pass
-
-    if os.name == "nt":
-        try:
-            subprocess.run(
-                ["taskkill", "/F", "/PID", str(pid)],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                timeout=3,
-            )
-        except Exception:
-            pass
+from .com_watchdog import (
+    OFFICE_COM_LOCK,
+)
+from .com_watchdog import (
+    resolve_com_pid as _resolve_com_pid,
+)
+from .com_watchdog import (
+    snapshot_pids as _snapshot_pids,
+)
+from .com_watchdog import (
+    terminate_orphaned_pid as _terminate_orphaned_pid,
+)
 
 
 class OfficeConverter(BaseConverter):
@@ -116,14 +51,17 @@ class OfficeConverter(BaseConverter):
         target_ext: str,
         auto_fit: bool = True,
         orientation: str = "auto",
-        **kwargs
+        com_session: Optional[Dict[str, Any]] = None,
+        **kwargs,
     ) -> Path:
         in_ext = input_path.suffix.lower()
 
         if in_ext in {".xlsx", ".xls"}:
-            return self._convert_excel_to_pdf(input_path, output_path, auto_fit, orientation)
+            return self._convert_excel_to_pdf(
+                input_path, output_path, auto_fit, orientation, com_session=com_session
+            )
         elif in_ext in {".pptx", ".ppt"}:
-            return self._convert_powerpoint_to_pdf(input_path, output_path)
+            return self._convert_powerpoint_to_pdf(input_path, output_path, com_session=com_session)
 
         raise NotImplementedError(f"Conversión no soportada para {in_ext} -> {target_ext}")
 
@@ -134,12 +72,15 @@ class OfficeConverter(BaseConverter):
         input_path: Path,
         output_path: Path,
         auto_fit: bool = True,
-        orientation: str = "auto"
+        orientation: str = "auto",
+        com_session: Optional[Dict[str, Any]] = None,
     ) -> Path:
         # Intento 1: Office COM (si tiene Excel y controladores de impresora configurados)
         try:
-            return self._excel_via_com(input_path, output_path, auto_fit, orientation)
-        except Exception as com_err:
+            return self._excel_via_com(
+                input_path, output_path, auto_fit, orientation, com_session=com_session
+            )
+        except Exception:
             # Intento 2: LibreOffice (si está instalado)
             libreoffice = self._find_libreoffice()
             if libreoffice:
@@ -156,10 +97,11 @@ class OfficeConverter(BaseConverter):
         input_path: Path,
         output_path: Path,
         auto_fit: bool,
-        orientation: str
+        orientation: str,
+        com_session: Optional[Dict[str, Any]] = None,
     ) -> Path:
-        import win32com.client
         import pythoncom
+        import win32com.client
 
         with OFFICE_COM_LOCK:
             com_initialized = False
@@ -169,21 +111,25 @@ class OfficeConverter(BaseConverter):
             except Exception:
                 pass
 
-            excel = None
+            reused = com_session is not None and "excel" in com_session
+            excel = com_session["excel"]["app"] if reused else None
             wb = None
-            com_pid: Optional[int] = None
+            com_pid: Optional[int] = com_session["excel"]["pid"] if reused else None
             com_failed = False
-            before_pids = _snapshot_pids("EXCEL.EXE")
+            before_pids = set() if reused else _snapshot_pids("EXCEL.EXE")
             try:
                 xlTypePDF = 0
                 xlPortrait = 1
                 xlLandscape = 2
 
-                excel = win32com.client.DispatchEx("Excel.Application")
-                com_pid = _resolve_com_pid(excel, "EXCEL.EXE", before_pids)
-                excel.Visible = False
-                excel.DisplayAlerts = False
-                excel.ScreenUpdating = False
+                if excel is None:
+                    excel = win32com.client.DispatchEx("Excel.Application")
+                    com_pid = _resolve_com_pid(excel, "EXCEL.EXE", before_pids)
+                    excel.Visible = False
+                    excel.DisplayAlerts = False
+                    excel.ScreenUpdating = False
+                    if com_session is not None:
+                        com_session["excel"] = {"app": excel, "pid": com_pid}
 
                 wb = excel.Workbooks.Open(str(input_path.resolve()), ReadOnly=True)
 
@@ -217,7 +163,7 @@ class OfficeConverter(BaseConverter):
                 com_failed = True
                 raise
             finally:
-                if 'ws' in locals():
+                if "ws" in locals():
                     del ws
                 if wb is not None:
                     try:
@@ -226,7 +172,7 @@ class OfficeConverter(BaseConverter):
                         pass
                     wb = None
                 gc.collect()
-                if excel is not None:
+                if excel is not None and (com_session is None or com_failed):
                     try:
                         excel.Quit()
                     except Exception:
@@ -237,6 +183,7 @@ class OfficeConverter(BaseConverter):
                 fh_enabled = False
                 try:
                     import faulthandler
+
                     fh_enabled = faulthandler.is_enabled()
                     if fh_enabled:
                         faulthandler.disable()
@@ -244,7 +191,10 @@ class OfficeConverter(BaseConverter):
                     pass
 
                 try:
-                    excel = None
+                    if com_session is None or com_failed:
+                        excel = None
+                        if com_session is not None:
+                            com_session.pop("excel", None)
                     gc.collect()
                     if com_initialized:
                         try:
@@ -263,21 +213,18 @@ class OfficeConverter(BaseConverter):
                     _terminate_orphaned_pid(com_pid)
 
     def _excel_via_reportlab(
-        self,
-        input_path: Path,
-        output_path: Path,
-        auto_fit: bool = True,
-        orientation: str = "auto"
+        self, input_path: Path, output_path: Path, auto_fit: bool = True, orientation: str = "auto"
     ) -> Path:
         """
         Motor alternativo 100% autónomo y offline para convertir Excel a PDF.
         Garantiza que todas las columnas encajen en el ancho de la hoja sin cortarse.
         """
         import html
+
         import openpyxl
-        from reportlab.lib import pagesizes, colors
-        from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
-        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+        from reportlab.lib import colors, pagesizes
+        from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+        from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
         wb = openpyxl.load_workbook(str(input_path), data_only=True)
         try:
@@ -304,29 +251,29 @@ class OfficeConverter(BaseConverter):
 
         # Estilo para celdas con ajuste de línea
         cell_style = ParagraphStyle(
-            'CellText',
-            parent=styles['Normal'],
-            fontName='Helvetica',
+            "CellText",
+            parent=styles["Normal"],
+            fontName="Helvetica",
             fontSize=8,
             leading=10,
-            textColor=colors.HexColor('#0F172A')
+            textColor=colors.HexColor("#0F172A"),
         )
         header_style = ParagraphStyle(
-            'HeaderCellText',
-            parent=styles['Normal'],
-            fontName='Helvetica-Bold',
+            "HeaderCellText",
+            parent=styles["Normal"],
+            fontName="Helvetica-Bold",
             fontSize=8.5,
             leading=11,
-            textColor=colors.white
+            textColor=colors.white,
         )
         sheet_title_style = ParagraphStyle(
-            'SheetTitle',
-            parent=styles['Heading2'],
-            fontName='Helvetica-Bold',
+            "SheetTitle",
+            parent=styles["Heading2"],
+            fontName="Helvetica-Bold",
             fontSize=13,
             leading=16,
-            textColor=colors.HexColor('#1E293B'),
-            spaceAfter=8
+            textColor=colors.HexColor("#1E293B"),
+            spaceAfter=8,
         )
 
         # Determinar orientación de página
@@ -367,17 +314,21 @@ class OfficeConverter(BaseConverter):
                 table_data.append(formatted_row)
 
             t = Table(table_data, colWidths=col_widths, repeatRows=1)
-            t.setStyle(TableStyle([
-                ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#1E293B')),
-                ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-                ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-                ('TOPPADDING', (0, 0), (-1, -1), 4),
-                ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
-                ('LEFTPADDING', (0, 0), (-1, -1), 4),
-                ('RIGHTPADDING', (0, 0), (-1, -1), 4),
-                ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#CBD5E1')),
-                ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#F8FAFC')]),
-            ]))
+            t.setStyle(
+                TableStyle(
+                    [
+                        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1E293B")),
+                        ("ALIGN", (0, 0), (-1, -1), "LEFT"),
+                        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                        ("TOPPADDING", (0, 0), (-1, -1), 4),
+                        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+                        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+                        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+                        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]),
+                    ]
+                )
+            )
             elements.append(t)
             elements.append(Spacer(1, 15))
 
@@ -387,17 +338,22 @@ class OfficeConverter(BaseConverter):
             leftMargin=margin,
             rightMargin=margin,
             topMargin=margin,
-            bottomMargin=margin
+            bottomMargin=margin,
         )
         doc.build(elements)
         return output_path
 
     # ================= PowerPoint a PDF =================
 
-    def _convert_powerpoint_to_pdf(self, input_path: Path, output_path: Path) -> Path:
+    def _convert_powerpoint_to_pdf(
+        self,
+        input_path: Path,
+        output_path: Path,
+        com_session: Optional[Dict[str, Any]] = None,
+    ) -> Path:
         """Convierte presentaciones PPT / PPTX a PDF con fidelidad vectorial nativa."""
         try:
-            return self._powerpoint_via_com(input_path, output_path)
+            return self._powerpoint_via_com(input_path, output_path, com_session=com_session)
         except Exception as com_err:
             libreoffice = self._find_libreoffice()
             if libreoffice:
@@ -407,9 +363,14 @@ class OfficeConverter(BaseConverter):
                 "Asegúrate de tener Microsoft PowerPoint o LibreOffice instalado."
             )
 
-    def _powerpoint_via_com(self, input_path: Path, output_path: Path) -> Path:
-        import win32com.client
+    def _powerpoint_via_com(
+        self,
+        input_path: Path,
+        output_path: Path,
+        com_session: Optional[Dict[str, Any]] = None,
+    ) -> Path:
         import pythoncom
+        import win32com.client
 
         with OFFICE_COM_LOCK:
             com_initialized = False
@@ -419,16 +380,20 @@ class OfficeConverter(BaseConverter):
             except Exception:
                 pass
 
-            ppt = None
+            reused = com_session is not None and "ppt" in com_session
+            ppt = com_session["ppt"]["app"] if reused else None
             pres = None
-            com_pid: Optional[int] = None
+            com_pid: Optional[int] = com_session["ppt"]["pid"] if reused else None
             com_failed = False
-            before_pids = _snapshot_pids("POWERPNT.EXE")
+            before_pids = set() if reused else _snapshot_pids("POWERPNT.EXE")
             try:
                 ppSaveAsPDF = 32
 
-                ppt = win32com.client.DispatchEx("PowerPoint.Application")
-                com_pid = _resolve_com_pid(ppt, "POWERPNT.EXE", before_pids)
+                if ppt is None:
+                    ppt = win32com.client.DispatchEx("PowerPoint.Application")
+                    com_pid = _resolve_com_pid(ppt, "POWERPNT.EXE", before_pids)
+                    if com_session is not None:
+                        com_session["ppt"] = {"app": ppt, "pid": com_pid}
                 pres = ppt.Presentations.Open(str(input_path.resolve()), WithWindow=False, ReadOnly=True)
                 pres.SaveAs(str(output_path.resolve()), ppSaveAsPDF)
                 return output_path
@@ -443,7 +408,7 @@ class OfficeConverter(BaseConverter):
                         pass
                     pres = None
                 gc.collect()
-                if ppt is not None:
+                if ppt is not None and (com_session is None or com_failed):
                     try:
                         ppt.Quit()
                     except Exception:
@@ -452,6 +417,7 @@ class OfficeConverter(BaseConverter):
                 fh_enabled = False
                 try:
                     import faulthandler
+
                     fh_enabled = faulthandler.is_enabled()
                     if fh_enabled:
                         faulthandler.disable()
@@ -459,7 +425,10 @@ class OfficeConverter(BaseConverter):
                     pass
 
                 try:
-                    ppt = None
+                    if com_session is None or com_failed:
+                        ppt = None
+                        if com_session is not None:
+                            com_session.pop("ppt", None)
                     gc.collect()
                     if com_initialized:
                         try:
@@ -497,15 +466,7 @@ class OfficeConverter(BaseConverter):
 
     def _convert_via_libreoffice(self, soffice_path: str, input_path: Path, output_path: Path) -> Path:
         out_dir = output_path.parent
-        cmd = [
-            soffice_path,
-            "--headless",
-            "--convert-to",
-            "pdf",
-            "--outdir",
-            str(out_dir),
-            str(input_path)
-        ]
+        cmd = [soffice_path, "--headless", "--convert-to", "pdf", "--outdir", str(out_dir), str(input_path)]
         res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
         if res.returncode != 0:
             raise RuntimeError(f"Error de LibreOffice: {res.stderr.decode('utf-8', errors='ignore')}")

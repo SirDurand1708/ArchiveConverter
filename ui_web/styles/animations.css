@@ -1,0 +1,71 @@
+/* Animaciones restringidas a propiedades compuestas por GPU (transform, opacity) */
+.tab-content.active {
+  animation: dfFadeSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tool-panel.active {
+  animation: dfFadeSlideIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.df-tooltip {
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.progress-fill {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.drawer {
+  transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.toast-item {
+  animation: dfToastIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes dfFadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dfToastIn {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes dfIndeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(240%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-content.active,
+  .tool-panel.active,
+  .toast-item,
+  .progress-track.indeterminate .progress-fill {
+    animation: none;
+  }
+  .df-tooltip,
+  .progress-fill,
+  .drawer,
+  .icon-btn,
+  .dropzone {
+    transition: none;
+  }
+}

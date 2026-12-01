@@ -1,22 +1,23 @@
-"""ArchiveConverter Core Package."""
+"""DocForge Core Package."""
+
 from .base import BaseConverter, ConversionResult
-from .image_converter import ImageConverter
+from .bg_remover import BackgroundRemovalError, BackgroundRemovalValueError, BackgroundRemover
+from .diagnostics import export_diagnostic_report, init_logging, shutdown_logging
 from .document_converter import DocumentConverter
-from .office_converter import OfficeConverter
+from .image_converter import ImageConverter
 from .manager import ConverterManager
+from .ocr_engine import OCREngine
+from .office_converter import OfficeConverter
 from .pdf_tools import PDFToolkit
-from .bg_remover import BackgroundRemover, BackgroundRemovalError, BackgroundRemovalValueError
 from .settings import SettingsManager
 from .single_instance import SingleInstanceManager
-from .diagnostics import init_logging, export_diagnostic_report, shutdown_logging
-from .ocr_engine import OCREngine
 from .updater import (
     APP_VERSION,
+    apply_update_and_restart,
     check_for_updates,
     download_update,
-    apply_update_and_restart,
-    verify_release_sha256,
     is_installed_mode,
+    verify_release_sha256,
 )
 
 __all__ = [
