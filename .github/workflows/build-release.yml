@@ -106,7 +106,7 @@ jobs:
       shell: pwsh
       run: |
         ruff check .
-        pytest tests/ -v --ignore=tests/test_office_converters.py
+        python -m pytest tests/ -v --ignore=tests/test_office_converters.py
 
     - name: Build Full Offline bundle with PyInstaller
       env:
