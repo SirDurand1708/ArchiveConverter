@@ -687,7 +687,7 @@ class DesktopAPI:
         while not probe.exists() and probe != probe.parent:
             probe = probe.parent
         try:
-            free_gb = round(shutil.disk_usage(str(probe)).free / (1024 ** 3), 1)
+            free_gb = round(shutil.disk_usage(str(probe)).free / (1024**3), 1)
         except OSError:
             free_gb = None
         return {

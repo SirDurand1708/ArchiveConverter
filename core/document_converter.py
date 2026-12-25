@@ -229,7 +229,9 @@ class DocumentConverter(BaseConverter):
                 import pymupdf
 
                 with pymupdf.open(str(input_path)) as doc:
-                    text = "\n\n".join(pg.get_text("text").strip() for pg in doc if pg.get_text("text").strip())
+                    text = "\n\n".join(
+                        pg.get_text("text").strip() for pg in doc if pg.get_text("text").strip()
+                    )
                 output_path.write_text(text, encoding="utf-8")
                 return output_path
             if in_ext == ".docx":
