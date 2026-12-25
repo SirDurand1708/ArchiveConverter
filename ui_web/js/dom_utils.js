@@ -38,6 +38,21 @@ export function clearEl(node) {
   }
 }
 
+export function currentEffectiveTheme() {
+  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+}
+
+export function createThemeIcon(iconName, className = "theme-icon", alt = "") {
+  const theme = currentEffectiveTheme();
+  const file = /\.(png|svg)$/i.test(iconName) ? iconName : `${iconName}.png`;
+  return el("img", {
+    src: `assets/icons/${theme}/${file}`,
+    alt,
+    className,
+    dataset: { themeIcon: iconName },
+  });
+}
+
 export function createSvgFromStatic(svgMarkup) {
   let markup = svgMarkup.trim();
   if (!markup.includes("xmlns=")) {

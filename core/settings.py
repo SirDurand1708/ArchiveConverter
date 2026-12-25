@@ -11,9 +11,15 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
     "organize_by_format": True,
     "pdf_compression_mode": "balanced",
     "recursive_folder_scan": True,
+    "open_folder_after": False,
+    "max_threads": 4,
+    "hw_acceleration": True,
+    "default_quality": 80,
+    "strip_exif_default": True,
+    "language": "es",
 }
 
-_ALLOWED_THEMES = {"dark", "light"}
+_ALLOWED_THEMES = {"dark", "light", "system"}
 _ALLOWED_PDF_MODES = {"balanced", "aggressive_150", "aggressive_96"}
 
 
@@ -57,6 +63,26 @@ class SettingsManager:
 
         if isinstance(raw.get("recursive_folder_scan"), bool):
             merged["recursive_folder_scan"] = raw["recursive_folder_scan"]
+
+        if isinstance(raw.get("open_folder_after"), bool):
+            merged["open_folder_after"] = raw["open_folder_after"]
+
+        max_threads = raw.get("max_threads")
+        if not isinstance(max_threads, bool) and isinstance(max_threads, int) and 1 <= max_threads <= 16:
+            merged["max_threads"] = max_threads
+
+        if isinstance(raw.get("hw_acceleration"), bool):
+            merged["hw_acceleration"] = raw["hw_acceleration"]
+
+        dq = raw.get("default_quality")
+        if not isinstance(dq, bool) and isinstance(dq, int) and 10 <= dq <= 100:
+            merged["default_quality"] = dq
+
+        if isinstance(raw.get("strip_exif_default"), bool):
+            merged["strip_exif_default"] = raw["strip_exif_default"]
+
+        if raw.get("language") in {"es", "en"}:
+            merged["language"] = raw["language"]
 
         return merged
 

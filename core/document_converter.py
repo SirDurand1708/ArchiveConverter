@@ -14,7 +14,7 @@ class DocumentConverter(BaseConverter):
     """
 
     INPUTS: Set[str] = {".pdf", ".docx"}
-    OUTPUTS: Set[str] = {".pdf", ".docx", ".png", ".jpg"}
+    OUTPUTS: Set[str] = {".pdf", ".docx", ".png", ".jpg", ".txt"}
 
     @property
     def supported_inputs(self) -> Set[str]:
@@ -222,5 +222,22 @@ class DocumentConverter(BaseConverter):
                 return first_page_path or output_path
             finally:
                 doc.close()
+
+        # 4. PDF or DOCX -> TXT (Pure text extraction)
+        if out_ext == ".txt":
+            if in_ext == ".pdf":
+                import pymupdf
+
+                with pymupdf.open(str(input_path)) as doc:
+                    text = "\n\n".join(pg.get_text("text").strip() for pg in doc if pg.get_text("text").strip())
+                output_path.write_text(text, encoding="utf-8")
+                return output_path
+            if in_ext == ".docx":
+                from docx import Document
+
+                d = Document(str(input_path))
+                text = "\n\n".join(p.text.strip() for p in d.paragraphs if p.text.strip())
+                output_path.write_text(text, encoding="utf-8")
+                return output_path
 
         raise NotImplementedError(f"No hay implementación para {in_ext} -> {out_ext}")

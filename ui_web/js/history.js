@@ -1,27 +1,29 @@
 /** Panel lateral de historial de sesión construido de forma segura con DOM API. */
 
 import { api } from "./state.js";
-import { clearEl, el, showToast } from "./dom_utils.js";
+import { clearEl, createThemeIcon, el, showToast } from "./dom_utils.js";
 
-export function toggleHistoryDrawer(open) {
-  const overlay = document.getElementById("history-overlay");
-  const drawer = document.getElementById("history-drawer");
-  if (!overlay || !drawer) return;
+let currentFilter = "all";
+let currentSearch = "";
 
-  if (open) {
-    overlay.classList.add("active");
-    drawer.classList.add("active");
-    refreshHistoryUI();
-  } else {
-    overlay.classList.remove("active");
-    drawer.classList.remove("active");
+function matchesFilter(item, filter) {
+  if (filter === "all") return true;
+  const hay = `${item.type || ""} ${item.name || ""} ${item.path || ""}`.toLowerCase();
+  if (filter === "pdf") return hay.includes("pdf");
+  if (filter === "img") {
+    return /\b(png|jpg|jpeg|webp|bmp|ico|heic|tiff|imagen|fondo)\b/.test(hay);
   }
+  if (filter === "docs") {
+    return /\b(docx|doc|xlsx|xls|pptx|ppt|txt|archivo|documento)\b/.test(hay);
+  }
+  return true;
 }
 
 export async function refreshHistoryUI() {
   const bridge = api();
   const listEl = document.getElementById("history-list");
   const badgeEl = document.getElementById("history-badge");
+  const countEl = document.getElementById("history-count-label");
   if (!bridge || !listEl) return;
 
   const items = await bridge.get_history();
@@ -30,46 +32,101 @@ export async function refreshHistoryUI() {
     badgeEl.style.display = items.length > 0 ? "inline-block" : "none";
   }
 
+  const filtered = items.filter((item) => {
+    if (!matchesFilter(item, currentFilter)) return false;
+    if (!currentSearch) return true;
+    const text = `${item.name || ""} ${item.type || ""} ${item.path || ""}`.toLowerCase();
+    return text.includes(currentSearch);
+  });
+
+  if (countEl) {
+    countEl.textContent = `${filtered.length} de ${items.length} registros en sesión local`;
+  }
+
   clearEl(listEl);
-  if (items.length === 0) {
+  if (filtered.length === 0) {
     listEl.appendChild(
       el("div", {
-        text: "Aún no has procesado ningún archivo en esta sesión.",
+        text: items.length === 0 ? "Aún no has procesado ningún archivo en esta sesión." : "No hay coincidencias con el filtro actual.",
         style: "text-align: center; color: var(--text-muted); padding: 30px 10px; font-size: 13px;",
       })
     );
     return;
   }
 
-  for (const item of items) {
-    const card = el("div", { className: "history-card" }, [
-      el("div", { style: "display: flex; justify-content: space-between; align-items: center; gap: 8px;" }, [
-        el("span", { text: item.name || "Archivo", style: "font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" }),
-        el("span", { text: item.timestamp || "", style: "font-size: 11px; color: var(--text-muted);" }),
+  const tbody = el("tbody");
+  for (const item of filtered) {
+    tbody.appendChild(
+      el("tr", {}, [
+        el("td", { text: item.timestamp || "--", style: "font-family: Consolas, monospace; font-size: 11.5px; color: var(--on-surface-variant); white-space: nowrap;" }),
+        el("td", {}, [el("span", { className: "mono-badge", text: item.type || "PROCESO" })]),
+        el("td", {}, [
+          el("div", { text: item.name || "Archivo", style: "font-weight: 600; color: var(--on-surface);" }),
+          el("div", { text: item.path || "", style: "font-size: 11px; color: var(--on-surface-variant); word-break: break-all;" }),
+        ]),
+        el("td", {}, [
+          el("span", { style: "display: inline-flex; align-items: center; gap: 6px; color: var(--success); font-weight: 600; font-size: 11.5px;" }, [
+            createThemeIcon("completado", "theme-icon-sm", "Completado"),
+            "OK",
+          ]),
+        ]),
+        el("td", {}, [
+          el("div", { style: "display: flex; gap: 6px; flex-wrap: nowrap;" }, [
+            el("button", {
+              type: "button",
+              className: "btn-secondary",
+              text: "Abrir",
+              onclick: async () => {
+                const res = await bridge.open_file(item.path);
+                if (res && res.status === "error") showToast(res.message, "error");
+              },
+            }),
+            el("button", {
+              type: "button",
+              className: "btn-secondary",
+              text: "Carpeta",
+              onclick: async () => {
+                const res = await bridge.open_folder(item.path);
+                if (res && res.status === "error") showToast(res.message, "error");
+              },
+            }),
+          ]),
+        ]),
+      ])
+    );
+  }
+
+  const table = el("table", { className: "history-table" }, [
+    el("thead", {}, [
+      el("tr", {}, [
+        el("th", { text: "FECHA / HORA" }),
+        el("th", { text: "OPERACIÓN" }),
+        el("th", { text: "RESULTADO / RUTA" }),
+        el("th", { text: "ESTADO" }),
+        el("th", { text: "ACCIONES" }),
       ]),
-      el("div", { text: `${item.type || ""} • ${item.path || ""}`, style: "font-size: 11.5px; color: var(--text-muted); word-break: break-all;" }),
-      el("div", { style: "display: flex; gap: 8px; margin-top: 4px;" }, [
-        el("button", {
-          type: "button",
-          className: "btn-secondary",
-          text: "Abrir archivo",
-          onclick: async () => {
-            const res = await bridge.open_file(item.path);
-            if (res && res.status === "error") showToast(res.message, "error");
-          },
-        }),
-        el("button", {
-          type: "button",
-          className: "btn-secondary",
-          text: "Ver carpeta",
-          onclick: async () => {
-            const res = await bridge.open_folder(item.path);
-            if (res && res.status === "error") showToast(res.message, "error");
-          },
-        }),
-      ]),
-    ]);
-    listEl.appendChild(card);
+    ]),
+    tbody,
+  ]);
+  listEl.appendChild(el("div", { className: "history-table-wrap" }, [table]));
+}
+
+export function initHistoryListeners() {
+  const searchEl = document.getElementById("history-search-input");
+  if (searchEl) {
+    searchEl.addEventListener("input", (e) => {
+      currentSearch = (e.target.value || "").trim().toLowerCase();
+      refreshHistoryUI();
+    });
+  }
+  for (const pill of document.querySelectorAll("#history-filter-pills .filter-pill")) {
+    pill.addEventListener("click", () => {
+      currentFilter = pill.dataset.filter || "all";
+      for (const p of document.querySelectorAll("#history-filter-pills .filter-pill")) {
+        p.classList.toggle("active", p === pill);
+      }
+      refreshHistoryUI();
+    });
   }
 }
 

@@ -1,0 +1,11 @@
+﻿<svg fill="none" height="48" viewBox="0 0 48 48" width="48" xmlns="http://www.w3.org/2000/svg">
+<rect fill="#2F81F7" fill-opacity="0.15" height="24" rx="2" stroke="#8b949e" stroke-width="1.5" width="32" x="8" y="8"></rect>
+<rect height="5" stroke="#e6edf3" stroke-width="1.5" width="5" x="13" y="13"></rect>
+<rect fill="#2F81F7" fill-opacity="0.35" height="5" stroke="#2F81F7" stroke-width="1.5" width="5" x="21" y="13"></rect>
+<rect height="5" stroke="#8b949e" stroke-width="1.5" width="5" x="29" y="13"></rect>
+<rect height="5" stroke="#8b949e" stroke-width="1.5" width="5" x="13" y="21"></rect>
+<rect height="5" stroke="#e6edf3" stroke-width="1.5" width="5" x="21" y="21"></rect>
+<rect fill="#2F81F7" fill-opacity="0.35" height="5" stroke="#2F81F7" stroke-width="1.5" width="5" x="29" y="21"></rect>
+<rect fill="#2F81F7" fill-opacity="0.15" height="10" rx="2" stroke="#2F81F7" stroke-width="1.5" width="20" x="14" y="29"></rect>
+<text fill="#e6edf3" font-family="JetBrains Mono, monospace" font-size="7.2" font-weight="600" letter-spacing="0.04em" text-anchor="middle" x="24" y="36">BMP</text>
+</svg>

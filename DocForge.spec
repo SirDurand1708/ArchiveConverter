@@ -7,6 +7,7 @@ datas = [
     ('ui_web/index.html', 'ui_web'),
     ('ui_web/styles', 'ui_web/styles'),
     ('ui_web/js', 'ui_web/js'),
+    ('ui_web/assets', 'ui_web/assets'),
     ('assets', 'assets'),
 ]
 

@@ -392,7 +392,10 @@ class DesktopAPI:
         self,
         file_path: str,
         target_kb: Optional[int] = None,
+        quality: int = 80,
         output_dir: Optional[str] = None,
+        strip_exif: bool = True,
+        preserve_srgb: bool = True,
     ) -> Dict[str, Any]:
         from core.image_converter import ImageConverter
 
@@ -402,17 +405,39 @@ class DesktopAPI:
             settings["default_output_dir"] = output_dir
             settings["organize_by_format"] = False
         ext = in_p.suffix.lower() or ".jpg"
+        if ext in {".heic", ".heif", ".bmp", ".tiff", ".tif"}:
+            ext = ".jpg"
+        base_dir = self._router.get_base_output_dir(settings)
+        target_dir = base_dir / ext.lstrip(".") if settings.get("organize_by_format", True) else base_dir
         dest = self._router.resolve_unique_path(
-            self._router.get_base_output_dir(settings) / ext.lstrip("."),
+            target_dir,
             f"{in_p.stem}_comprimida",
             ext,
         )
         try:
-            out_p = ImageConverter.compress_to_target_size(in_p, dest, target_kb=target_kb)
+            q_clamped = max(10, min(100, int(quality or 80)))
+            out_p, orig_size, new_size = ImageConverter.compress_image(
+                in_p,
+                output_path=dest,
+                max_size_kb=int(target_kb) if target_kb else None,
+                target_quality=q_clamped,
+                strip_exif=bool(strip_exif),
+                preserve_srgb=bool(preserve_srgb),
+            )
             self._add_history(in_p.name, str(out_p), "Compresión Imagen")
-            return {"status": "ok", "output_path": str(out_p)}
+            return {
+                "status": "ok",
+                "output_path": str(out_p),
+                "orig_size": orig_size,
+                "new_size": new_size,
+            }
         except Exception as exc:
             return {"status": "error", "message": str(exc)}
+
+    def get_app_info(self) -> Dict[str, Any]:
+        from core.updater import APP_VERSION
+
+        return {"version": APP_VERSION}
 
     def check_ai_model_status(self) -> Dict[str, Any]:
         from core.bg_remover import BackgroundRemover
@@ -533,6 +558,25 @@ class DesktopAPI:
         except Exception as exc:
             return {"status": "error", "message": str(exc)}
 
+    def pdf_get_page_thumbnails(self, file_path: str, max_pages: int = 24) -> List[Dict[str, Any]]:
+        """Renderiza miniaturas PNG en base64 para cada página del PDF (hasta max_pages)."""
+        import base64
+
+        import fitz
+
+        thumbs: List[Dict[str, Any]] = []
+        try:
+            with fitz.open(str(file_path)) as doc:
+                total = min(len(doc), max(1, int(max_pages)))
+                for idx in range(total):
+                    page = doc[idx]
+                    pix = page.get_pixmap(matrix=fitz.Matrix(0.28, 0.28), alpha=False)
+                    b64 = base64.b64encode(pix.tobytes("png")).decode("ascii")
+                    thumbs.append({"page": idx + 1, "thumbnail": f"data:image/png;base64,{b64}"})
+        except Exception:
+            return []
+        return thumbs
+
     def pdf_rotate(self, file_path: str, degrees: int = 90) -> Dict[str, Any]:
         in_p = Path(file_path)
         settings = SettingsManager.load()
@@ -635,16 +679,42 @@ class DesktopAPI:
             "resolved_preview": self.get_resolved_output_preview(),
         }
 
-    def get_resolved_output_preview(self) -> Dict[str, str]:
+    def get_resolved_output_preview(self) -> Dict[str, Any]:
         settings = SettingsManager.load()
         base = self._router.get_base_output_dir(settings)
         org = bool(settings.get("organize_by_format", True))
+        probe = base
+        while not probe.exists() and probe != probe.parent:
+            probe = probe.parent
+        try:
+            free_gb = round(shutil.disk_usage(str(probe)).free / (1024 ** 3), 1)
+        except OSError:
+            free_gb = None
         return {
             "base_dir": str(base),
             "sample_pdf": str((base / "pdf") if org else base),
             "sample_png": str((base / "png") if org else base),
             "pdf_tools": str(base / "pdf-tools"),
+            "free_gb": free_gb,
         }
+
+    def paste_clipboard_image(self) -> Dict[str, Any]:
+        """Captura una imagen o lista de archivos de imagen desde el portapapeles."""
+        try:
+            from PIL import Image, ImageGrab
+
+            clip = ImageGrab.grabclipboard()
+            if isinstance(clip, Image.Image):
+                tmp_path = self.create_temp_path("portapapeles.png", prefix="clip")
+                clip.save(tmp_path, format="PNG")
+                return {"status": "ok", "files": [self._file_info(tmp_path, include_thumbnail=True)]}
+            if isinstance(clip, list) and clip:
+                details = self.load_files_from_paths([str(p) for p in clip])
+                if details:
+                    return {"status": "ok", "files": details}
+            return {"status": "empty", "message": "No hay una imagen en el portapapeles."}
+        except Exception as exc:
+            return {"status": "error", "message": str(exc)}
 
     def export_diagnostic_report(self, output_dir: Optional[str] = None) -> Dict[str, Any]:
         from core.diagnostics import export_diagnostic_report

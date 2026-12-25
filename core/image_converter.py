@@ -50,13 +50,39 @@ class ImageConverter(BaseConverter):
     def supported_outputs(self) -> Set[str]:
         return self.OUTPUTS
 
+    @staticmethod
+    def _apply_metadata_options(
+        img: Image.Image,
+        save_kwargs: dict,
+        out_ext: str,
+        strip_exif: bool = True,
+        preserve_srgb: bool = True,
+    ) -> None:
+        """Aplica política de metadatos EXIF y perfil ICC/sRGB al guardar imágenes."""
+        if not strip_exif and out_ext in {".jpg", ".jpeg", ".webp", ".tiff", ".tif", ".png"}:
+            exif_bytes = img.info.get("exif")
+            if exif_bytes:
+                save_kwargs["exif"] = exif_bytes
+        if preserve_srgb and out_ext in {".jpg", ".jpeg", ".png", ".webp"}:
+            icc = img.info.get("icc_profile")
+            if icc:
+                save_kwargs["icc_profile"] = icc
+
     def _do_convert(
-        self, input_path: Path, output_path: Path, target_ext: str, quality: int = 95, **kwargs
+        self,
+        input_path: Path,
+        output_path: Path,
+        target_ext: str,
+        quality: int = 95,
+        strip_exif: bool = True,
+        preserve_srgb: bool = True,
+        **kwargs,
     ) -> Path:
         if input_path.suffix.lower() in {".heic", ".heif"}:
             _ensure_heif_support()
         try:
-            with Image.open(input_path) as img:
+            with Image.open(input_path) as raw_img:
+                img = raw_img
                 out_ext = target_ext.lower()
                 save_kwargs = {}
 
@@ -83,6 +109,13 @@ class ImageConverter(BaseConverter):
                     icon_sizes = [(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
                     save_kwargs["sizes"] = icon_sizes
 
+                self._apply_metadata_options(
+                    raw_img,
+                    save_kwargs,
+                    out_ext,
+                    strip_exif=bool(strip_exif),
+                    preserve_srgb=bool(preserve_srgb),
+                )
                 img.save(output_path, **save_kwargs)
                 return output_path
         except Image.DecompressionBombError:
@@ -95,6 +128,8 @@ class ImageConverter(BaseConverter):
         output_path: Optional[str | Path] = None,
         max_size_kb: Optional[int] = None,
         target_quality: int = 80,
+        strip_exif: bool = True,
+        preserve_srgb: bool = True,
     ) -> Tuple[Path, int, int]:
         """
         Comprime una imagen reduciendo su peso.
@@ -122,13 +157,16 @@ class ImageConverter(BaseConverter):
             _ensure_heif_support()
 
         try:
-            with Image.open(in_p) as img:
+            with Image.open(in_p) as raw_img:
+                img = raw_img
                 # Asegurar modo RGB si se guarda como JPEG
                 if out_ext in {".jpg", ".jpeg"} and img.mode in ("RGBA", "LA", "P"):
                     bg = Image.new("RGB", img.size, (255, 255, 255))
                     alpha = img.split()[-1] if img.mode in ("RGBA", "LA") else None
                     bg.paste(img, mask=alpha) if alpha else bg.paste(img)
                     img = bg
+                elif out_ext == ".png" and img.mode in ("P", "LA", "PA"):
+                    img = img.convert("RGBA")
                 elif img.mode not in ("RGB", "RGBA"):
                     img = img.convert("RGB")
 
@@ -137,6 +175,13 @@ class ImageConverter(BaseConverter):
                     save_kwargs = {"optimize": True}
                     if out_ext in {".jpg", ".jpeg", ".webp"}:
                         save_kwargs["quality"] = target_quality
+                    cls._apply_metadata_options(
+                        raw_img,
+                        save_kwargs,
+                        out_ext,
+                        strip_exif=bool(strip_exif),
+                        preserve_srgb=bool(preserve_srgb),
+                    )
                     img.save(out_p, **save_kwargs)
                     return out_p, orig_size, out_p.stat().st_size
 
@@ -149,6 +194,13 @@ class ImageConverter(BaseConverter):
                     save_kwargs = {"optimize": True}
                     if out_ext in {".jpg", ".jpeg", ".webp"}:
                         save_kwargs["quality"] = current_quality
+                    cls._apply_metadata_options(
+                        raw_img,
+                        save_kwargs,
+                        out_ext,
+                        strip_exif=bool(strip_exif),
+                        preserve_srgb=bool(preserve_srgb),
+                    )
                     current_img.save(out_p, **save_kwargs)
 
                     current_size = out_p.stat().st_size

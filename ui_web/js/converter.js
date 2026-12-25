@@ -1,8 +1,8 @@
 /** Controlador unificado para "Convertir Archivos" y "Convertir IMG" con auto-enrutamiento por tipo. */
 
 import { api, currentSession, isImageExtension, state } from "./state.js";
-import { clearEl, createSvgFromStatic, el, showToast } from "./dom_utils.js";
-import { FORMAT_META, getFormatSvg } from "./icons.js";
+import { clearEl, createSvgFromStatic, createThemeIcon, el, showToast } from "./dom_utils.js";
+import { FORMAT_META, FORMAT_PNG_ICONS, FORMAT_THEME_ICONS, getFormatSvg } from "./icons.js";
 import { refreshHistoryUI } from "./history.js";
 
 const MODE_COPY = {
@@ -92,27 +92,107 @@ function renderFormatButtons(containerId, targets, titleId, descId) {
 
   updateHeader(sess.selectedFormat);
 
+  const useRichCards = containerId === "conv-format-icons" && state.converterMode === "files";
+  const useImgGrid = state.converterMode === "images";
+  container.className = useRichCards ? "format-cards-grid" : useImgGrid ? "img-format-grid" : "icon-grid";
+
   for (const fmt of targets) {
-    const meta = FORMAT_META[fmt] || { label: fmt.toUpperCase(), desc: "" };
+    const meta = FORMAT_META[fmt] || { label: fmt.toUpperCase(), subtitle: "Formato", desc: "Formato de salida", foot: fmt.toUpperCase() };
     const isActive = fmt === sess.selectedFormat;
-    const btn = el("button", {
-      type: "button",
-      className: `icon-btn${isActive ? " active" : ""}`,
-      "aria-label": meta.label,
-      "aria-pressed": isActive ? "true" : "false",
-      dataset: { tooltip: meta.label, format: fmt },
-      onclick: () => {
-        sess.selectedFormat = fmt;
-        for (const child of container.querySelectorAll(".icon-btn")) {
-          const active = child.dataset.format === fmt;
-          child.classList.toggle("active", active);
-          child.setAttribute("aria-pressed", active ? "true" : "false");
-        }
-        updateHeader(fmt);
-      },
-    });
-    btn.appendChild(createSvgFromStatic(getFormatSvg(fmt)));
-    container.appendChild(btn);
+    const themeIcon = FORMAT_THEME_ICONS[fmt];
+    const pngPath = FORMAT_PNG_ICONS[fmt];
+
+    const onSelect = () => {
+      sess.selectedFormat = fmt;
+      const selector = useRichCards ? ".format-card" : ".icon-btn";
+      for (const child of container.querySelectorAll(selector)) {
+        const active = child.dataset.format === fmt;
+        child.classList.toggle("active", active);
+        child.setAttribute("aria-pressed", active ? "true" : "false");
+      }
+      updateHeader(fmt);
+    };
+
+    if (useRichCards) {
+      const iconEl = themeIcon
+        ? createThemeIcon(themeIcon, "format-card-img", meta.label)
+        : pngPath
+          ? el("img", { src: pngPath, alt: meta.label, className: "format-card-img" })
+          : el("div", { className: "format-card-svg" }, [createSvgFromStatic(getFormatSvg(fmt))]);
+      const card = el(
+        "button",
+        {
+          type: "button",
+          className: `format-card${isActive ? " active" : ""}`,
+          "aria-label": meta.label,
+          "aria-pressed": isActive ? "true" : "false",
+          dataset: { format: fmt },
+          onclick: onSelect,
+        },
+        [
+          el("div", { className: "format-card-top" }, [
+            iconEl,
+            el("span", { className: "format-card-check", text: "✓" }),
+          ]),
+          el("div", { className: "format-card-head" }, [
+            el("span", { className: "format-card-title", text: meta.label }),
+            el("span", { className: "format-card-sub", text: meta.foot || fmt.toUpperCase() }),
+          ]),
+        ]
+      );
+      container.appendChild(card);
+    } else {
+      const btn = el("button", {
+        type: "button",
+        className: `icon-btn icon-btn-labeled${isActive ? " active" : ""}`,
+        "aria-label": meta.label,
+        "aria-pressed": isActive ? "true" : "false",
+        dataset: { tooltip: meta.label, format: fmt },
+        onclick: onSelect,
+      });
+      if (themeIcon) {
+        btn.appendChild(createThemeIcon(themeIcon, "icon-tile-png", meta.label));
+      } else if (pngPath) {
+        btn.appendChild(el("img", { src: pngPath, alt: meta.label, className: "icon-tile-png" }));
+      } else {
+        btn.appendChild(el("div", { className: "icon-tile-svg" }, [createSvgFromStatic(getFormatSvg(fmt))]));
+      }
+      btn.appendChild(el("span", { className: "icon-btn-tag", text: fmt.toUpperCase() }));
+      container.appendChild(btn);
+    }
+  }
+}
+
+function updateSupportedStrip(visible, mode) {
+  const strip = document.getElementById("conv-supported-strip");
+  const pills = document.getElementById("conv-supported-pills");
+  const pasteBtn = document.getElementById("conv-paste-btn");
+  const imgEmptyCards = document.getElementById("conv-img-empty-cards");
+  if (pasteBtn) pasteBtn.style.display = mode === "images" ? "inline-flex" : "none";
+  if (imgEmptyCards) imgEmptyCards.style.display = visible && mode === "images" ? "grid" : "none";
+  if (!strip || !pills) return;
+  strip.style.display = visible && mode !== "images" ? "flex" : "none";
+  if (!visible || mode === "images") return;
+  clearEl(pills);
+  pills.appendChild(el("span", { className: "field-label", text: "FORMATOS SOPORTADOS" }));
+  const items =
+    mode === "images"
+      ? [
+          ["PNG / JPG", "pptx"],
+          ["WEBP", "xlsx"],
+          ["HEIC / HEIF", "docx"],
+          ["TIFF / BMP / ICO", ""],
+        ]
+      : [
+          ["PDF", "pdf"],
+          ["DOCX", "docx"],
+          ["XLSX", "xlsx"],
+          ["XLS", ""],
+          ["PPTX", "pptx"],
+          ["PPT", ""],
+        ];
+  for (const [label, cls] of items) {
+    pills.appendChild(el("span", { className: `supported-pill${cls ? " " + cls : ""}`, text: label }));
   }
 }
 
@@ -121,8 +201,10 @@ export async function renderConverterMode() {
   const copy = MODE_COPY[mode] || MODE_COPY.files;
   const sess = currentSession();
 
-  document.getElementById("conv-view-title").textContent = copy.title;
-  document.getElementById("conv-view-subtitle").textContent = copy.subtitle;
+  const titleEl = document.getElementById("topbar-title");
+  const subEl = document.getElementById("topbar-subtitle");
+  if (titleEl) titleEl.textContent = copy.title;
+  if (subEl) subEl.textContent = copy.subtitle;
   document.getElementById("conv-drop-title").textContent = copy.dropTitle;
   document.getElementById("conv-drop-desc").textContent = copy.dropDesc;
   document.getElementById("conv-drop-btn").textContent = copy.btnLabel;
@@ -134,9 +216,15 @@ export async function renderConverterMode() {
     await showBatchView(sess.batchFiles);
   } else {
     document.getElementById("conv-dropzone").style.display = "flex";
-    document.getElementById("conv-card").style.display = "none";
+    const cardEl = document.getElementById("conv-card");
+    cardEl.style.display = "none";
+    cardEl.classList.remove("is-img-mode");
     document.getElementById("conv-batch-card").style.display = "none";
-    document.getElementById("conv-progress-wrap").classList.remove("active");
+    const liveEl = document.getElementById("conv-live-progress");
+    const compEl = document.getElementById("conv-completed-view");
+    if (liveEl) liveEl.style.display = "none";
+    if (compEl) compEl.style.display = "none";
+    updateSupportedStrip(true, mode);
   }
 }
 
@@ -160,7 +248,17 @@ function showSingleView(info) {
 
   document.getElementById("conv-dropzone").style.display = "none";
   document.getElementById("conv-batch-card").style.display = "none";
-  document.getElementById("conv-card").style.display = "flex";
+  const liveEl = document.getElementById("conv-live-progress");
+  const compEl = document.getElementById("conv-completed-view");
+  if (liveEl) liveEl.style.display = "none";
+  if (compEl) compEl.style.display = "none";
+  updateSupportedStrip(false, state.converterMode);
+  const ext = (info.ext || "").toLowerCase();
+  const isImg = isImageExtension(ext);
+  const isExcel = ["xlsx", "xls"].includes(ext);
+  const cardEl = document.getElementById("conv-card");
+  cardEl.classList.toggle("is-img-mode", isImg);
+  cardEl.style.display = isImg ? "grid" : "flex";
   document.getElementById("conv-status-banner").className = "status-banner";
 
   document.getElementById("conv-badge").textContent = (info.ext || "FILE").toUpperCase();
@@ -175,14 +273,145 @@ function showSingleView(info) {
     thumbImg.style.display = "none";
   }
 
-  const ext = (info.ext || "").toLowerCase();
-  const isImg = isImageExtension(ext);
-  const isExcel = ["xlsx", "xls"].includes(ext);
-  document.getElementById("ai-remove-bg-container").style.display = isImg ? "block" : "none";
-  document.getElementById("image-compress-container").style.display = isImg ? "block" : "none";
-  document.getElementById("excel-options-container").style.display = isExcel ? "block" : "none";
+  document.getElementById("ai-remove-bg-container").style.display = isImg ? "flex" : "none";
+  document.getElementById("image-compress-container").style.display = isImg ? "flex" : "none";
+  document.getElementById("excel-options-container").style.display = isExcel ? "grid" : "none";
 
   renderFormatButtons("conv-format-icons", info.targets || [], "conv-format-title", "conv-format-desc");
+}
+
+function collectConversionOptions() {
+  const sess = currentSession();
+  const isBatchImg = sess.batchFiles.length > 1 && state.converterMode === "images";
+  const isBatchFiles = sess.batchFiles.length > 1 && state.converterMode === "files";
+  const qSlider = document.getElementById(isBatchImg ? "batch-img-quality-slider" : "img-quality-slider");
+  const quality = qSlider ? parseInt(qSlider.value, 10) || 80 : 80;
+  return {
+    auto_fit: Boolean(document.getElementById(isBatchFiles ? "batch-excel-autofit-check" : "excel-autofit-check")?.checked),
+    orientation: document.getElementById(isBatchFiles ? "batch-excel-orientation-select" : "excel-orientation-select")?.value || "auto",
+    quality,
+    strip_exif: document.getElementById(isBatchImg ? "batch-img-strip-exif-check" : "img-strip-exif-check")?.checked ?? true,
+    preserve_srgb: document.getElementById(isBatchImg ? "batch-img-preserve-srgb-check" : "img-preserve-srgb-check")?.checked ?? true,
+  };
+}
+
+function appendConsoleLine(msg) {
+  const box = document.getElementById("conv-live-console");
+  if (!box) return;
+  const ts = new Date().toLocaleTimeString("es-ES", { hour12: false });
+  box.textContent += `\n[${ts}] ${msg}`;
+  box.scrollTop = box.scrollHeight;
+}
+
+let batchStartMs = 0;
+
+function formatElapsed(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const mm = String(Math.floor(s / 60)).padStart(2, "0");
+  const ss = String(s % 60).padStart(2, "0");
+  return `${mm}:${ss}`;
+}
+
+function showLiveProgress(files) {
+  batchStartMs = Date.now();
+  const live = document.getElementById("conv-live-progress");
+  const cardEl = document.getElementById("conv-card");
+  const batchEl = document.getElementById("conv-batch-card");
+  const compEl = document.getElementById("conv-completed-view");
+  if (cardEl) cardEl.style.display = "none";
+  if (batchEl) batchEl.style.display = "none";
+  if (compEl) compEl.style.display = "none";
+  if (!live) return;
+  live.style.display = "flex";
+  const badgeEl = document.getElementById("topbar-badge");
+  if (badgeEl) badgeEl.textContent = files.length > 1 ? "PROCESANDO LOTE" : "PROCESANDO";
+  const countBadge = document.getElementById("conv-live-count-badge");
+  if (countBadge) countBadge.textContent = `${files.length} ELEMENTO${files.length === 1 ? "" : "S"}`;
+  const metaEl = document.getElementById("conv-progress-meta");
+  if (metaEl) metaEl.textContent = `Tiempo: 00:00 · ${state.settings?.max_threads || 4} hilos CPU · Motor local`;
+  const box = document.getElementById("conv-live-console");
+  if (box) box.textContent = `[INFO] Inicializando worker pool local (${state.settings?.max_threads || 4} hilos CPU).`;
+  const queueEl = document.getElementById("conv-live-queue");
+  const fmt = (currentSession().selectedFormat || "").toUpperCase();
+  if (queueEl) {
+    clearEl(queueEl);
+    for (const f of files) {
+      queueEl.appendChild(
+        el("div", { className: "divide-row", dataset: { queueName: f.name || f.path } }, [
+          el("div", { style: "display: flex; align-items: center; gap: 10px; min-width: 0;" }, [
+            createThemeIcon("procesando", "theme-icon-sm", "En cola"),
+            el("span", { className: "file-name", text: `${f.name || f.path}${fmt ? ` → ${fmt}` : ""}` }),
+          ]),
+          el("span", { className: "mono-badge", text: "EN COLA" }),
+        ])
+      );
+    }
+  }
+}
+
+function showCompletedView({ okCount, errCount, outputDir, outputs = [] }) {
+  const live = document.getElementById("conv-live-progress");
+  const cardEl = document.getElementById("conv-card");
+  const batchEl = document.getElementById("conv-batch-card");
+  const compEl = document.getElementById("conv-completed-view");
+  if (live) live.style.display = "none";
+  if (cardEl) cardEl.style.display = "none";
+  if (batchEl) batchEl.style.display = "none";
+  if (!compEl) return;
+
+  compEl.style.display = "flex";
+  const total = okCount + errCount;
+  const elapsed = batchStartMs ? formatElapsed(Date.now() - batchStartMs) : "00:01";
+  const badgeEl = document.getElementById("topbar-badge");
+  if (badgeEl) badgeEl.textContent = total > 1 ? "LOTE COMPLETADO" : "COMPLETADO";
+  document.getElementById("conv-completed-title").textContent = `Conversión completada (${okCount} de ${total} archivo${total === 1 ? "" : "s"})`;
+  document.getElementById("conv-completed-subtitle").textContent = `Tiempo total: ${elapsed} · ${errCount} errores · ${state.settings?.max_threads || 4} hilos CPU · ${outputDir || "Documentos\\DocForge"}`;
+  const listTitle = document.getElementById("conv-completed-list-title");
+  if (listTitle) listTitle.textContent = `ARCHIVOS PROCESADOS (${outputs.length})`;
+
+  const listEl = document.getElementById("conv-completed-list");
+  clearEl(listEl);
+  const bridge = api();
+  for (const outPath of outputs) {
+    const name = outPath.split(/[\\/]/).pop() || outPath;
+    const ext = (name.split(".").pop() || "").toLowerCase();
+    const fmtIcon = FORMAT_THEME_ICONS[ext];
+    listEl.appendChild(
+      el("div", { className: "divide-row" }, [
+        el("div", { style: "display: flex; align-items: center; gap: 10px; min-width: 0;" }, [
+          fmtIcon ? createThemeIcon(fmtIcon, "theme-icon-sm", ext.toUpperCase()) : createThemeIcon("completado", "theme-icon-sm", "OK"),
+          el("span", { className: "file-name", text: name, style: "font-family: var(--font-mono); font-size: 12px;" }),
+        ]),
+        el("div", { style: "display: flex; align-items: center; gap: 10px; flex-shrink: 0;" }, [
+          el("span", { className: "mono-badge", text: "COMPLETADO", style: "color: var(--primary);" }),
+          el("div", { style: "display: flex; gap: 6px;" }, [
+            el("button", { type: "button", className: "btn-secondary", text: "Abrir", onclick: () => bridge?.open_file(outPath) }),
+            el("button", { type: "button", className: "btn-secondary", text: "Carpeta", onclick: () => bridge?.open_folder(outPath) }),
+          ]),
+        ]),
+      ])
+    );
+  }
+
+  const liveConsole = document.getElementById("conv-live-console");
+  const compConsole = document.getElementById("conv-completed-console");
+  const evBadge = document.getElementById("conv-completed-events-badge");
+  if (compConsole) {
+    const baseText = liveConsole ? liveConsole.textContent : "";
+    const doneLine = `\n[${new Date().toLocaleTimeString("es-ES", { hour12: false })}] DONE: Lote finalizado (${okCount}/${total}). 0 bytes enviados a la red.`;
+    compConsole.textContent = `${baseText}${doneLine}`.trim();
+    if (evBadge) {
+      const lines = compConsole.textContent.split("\n").filter(Boolean).length;
+      evBadge.textContent = `stdout · ${lines} eventos`;
+    }
+  }
+
+  const openOutBtn = document.getElementById("conv-open-out-btn");
+  if (openOutBtn) {
+    openOutBtn.onclick = () => {
+      if (outputDir) bridge?.open_folder(outputDir);
+    };
+  }
 }
 
 async function showBatchView(files) {
@@ -192,10 +421,24 @@ async function showBatchView(files) {
   sess.batchFiles = files;
 
   document.getElementById("conv-dropzone").style.display = "none";
-  document.getElementById("conv-card").style.display = "none";
+  const cardEl = document.getElementById("conv-card");
+  cardEl.style.display = "none";
+  cardEl.classList.remove("is-img-mode");
+  const liveEl = document.getElementById("conv-live-progress");
+  const compEl = document.getElementById("conv-completed-view");
+  if (liveEl) liveEl.style.display = "none";
+  if (compEl) compEl.style.display = "none";
+  updateSupportedStrip(false, state.converterMode);
   document.getElementById("conv-batch-card").style.display = "flex";
   document.getElementById("conv-status-banner").className = "status-banner";
   document.getElementById("conv-batch-count").textContent = `${files.length} archivos seleccionados`;
+  const badgeEl = document.getElementById("topbar-badge");
+  if (badgeEl) badgeEl.textContent = "MODO LOTE";
+  const hasExcel = files.some((f) => ["xlsx", "xls"].includes((f.ext || "").toLowerCase()));
+  const batchExcel = document.getElementById("batch-excel-options");
+  const batchImg = document.getElementById("batch-img-options");
+  if (batchExcel) batchExcel.style.display = hasExcel && state.converterMode === "files" ? "grid" : "none";
+  if (batchImg) batchImg.style.display = state.converterMode === "images" ? "grid" : "none";
 
   const listEl = document.getElementById("batch-files-preview");
   clearEl(listEl);
@@ -290,24 +533,82 @@ export async function handleDroppedConverterPaths(rawPaths) {
 
 export function initConverter() {
   window.onBatchProgressUpdate = (curr, total, name) => {
-    const wrap = document.getElementById("conv-progress-wrap");
     const fill = document.getElementById("conv-progress-fill");
     const label = document.getElementById("conv-progress-label");
     const track = document.getElementById("conv-progress-track");
-    if (!wrap || !fill || !label || !track) return;
+    const pct = document.getElementById("conv-progress-pct");
+    if (!fill || !label || !track) return;
 
-    wrap.classList.add("active");
     track.classList.remove("indeterminate");
     const ratio = total > 0 ? Math.min(1, curr / total) : 0;
     fill.style.transform = `scaleX(${ratio})`;
+    if (pct) pct.textContent = `${Math.round(ratio * 100)}%`;
     label.textContent = name ? `Procesando (${curr}/${total}): ${name}` : `Completado: ${curr}/${total}`;
+    if (name) appendConsoleLine(`Procesando (${curr}/${total}): ${name}`);
+    const metaEl = document.getElementById("conv-progress-meta");
+    if (metaEl && batchStartMs) {
+      metaEl.textContent = `Tiempo: ${formatElapsed(Date.now() - batchStartMs)} · ${state.settings?.max_threads || 4} hilos CPU · Motor local`;
+    }
+    const rows = document.querySelectorAll("#conv-live-queue .divide-row");
+    rows.forEach((row, idx) => {
+      const badge = row.querySelector(".mono-badge");
+      if (!badge) return;
+      if (idx < curr) {
+        badge.textContent = "COMPLETADO";
+        badge.style.color = "var(--success)";
+      } else if (idx === curr) {
+        badge.textContent = "PROCESANDO";
+        badge.style.color = "var(--primary)";
+      }
+    });
   };
 
-  document.getElementById("conv-dropzone").addEventListener("click", async () => {
+  document.getElementById("conv-live-cancel-btn")?.addEventListener("click", async () => {
+    const bridge = api();
+    if (bridge) {
+      await bridge.cancel_current_task();
+      appendConsoleLine("Operación cancelada por el usuario.");
+      showToast("Cancelando operación...", "warning");
+    }
+  });
+
+  document.getElementById("conv-new-btn")?.addEventListener("click", clearConverterSelection);
+
+  document.getElementById("batch-img-quality-slider")?.addEventListener("input", (e) => {
+    const v = document.getElementById("batch-img-quality-val");
+    if (v) v.textContent = `${e.target.value}%`;
+  });
+
+  document.getElementById("conv-dropzone").addEventListener("click", async (e) => {
+    if (e.target.closest("#conv-paste-btn")) return;
     const bridge = api();
     if (!bridge) return;
     const files = await bridge.select_batch_files(state.converterMode);
     await routeDetailsToConverter(files);
+  });
+
+  const handlePasteClipboard = async () => {
+    const bridge = api();
+    if (!bridge || !bridge.paste_clipboard_image) return;
+    const res = await bridge.paste_clipboard_image();
+    if (res && res.status === "ok" && res.files && res.files.length > 0) {
+      await routeDetailsToConverter(res.files);
+      showToast("Imagen pegada desde el portapapeles.", "success");
+    } else {
+      showToast((res && res.message) || "No hay imagen en el portapapeles.", "info");
+    }
+  };
+
+  document.getElementById("conv-paste-btn")?.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    await handlePasteClipboard();
+  });
+
+  document.addEventListener("keydown", async (e) => {
+    if (e.ctrlKey && e.key.toLowerCase() === "v" && state.activeNav === "converter-images") {
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+      await handlePasteClipboard();
+    }
   });
 
   document.getElementById("conv-change-btn").addEventListener("click", async () => {
@@ -326,43 +627,64 @@ export function initConverter() {
     if (!bridge || !sess.singleFile || !sess.selectedFormat) return;
     const btn = document.getElementById("conv-start-btn");
     const banner = document.getElementById("conv-status-banner");
-    const wrap = document.getElementById("conv-progress-wrap");
     const track = document.getElementById("conv-progress-track");
     const label = document.getElementById("conv-progress-label");
 
     btn.disabled = true;
-    wrap.classList.add("active");
-    track.classList.add("indeterminate");
-    label.textContent = "Convirtiendo archivo...";
+    showLiveProgress([sess.singleFile]);
+    if (track) track.classList.add("indeterminate");
+    if (label) label.textContent = `Convirtiendo ${sess.singleFile.name}...`;
+    appendConsoleLine(`Iniciando conversión hacia ${sess.selectedFormat.toUpperCase()}...`);
     banner.className = "status-banner";
 
-    const options = {
-      auto_fit: document.getElementById("excel-autofit-check").checked,
-      orientation: document.getElementById("excel-orientation-select").value,
-    };
-
+    const options = collectConversionOptions();
     const res = await bridge.convert_file(sess.singleFile.path, sess.selectedFormat, null, options);
     btn.disabled = false;
-    wrap.classList.remove("active");
-    track.classList.remove("indeterminate");
+    if (track) track.classList.remove("indeterminate");
 
     clearEl(banner);
     if (res && res.status === "ok") {
-      banner.className = "status-banner success";
-      banner.appendChild(el("span", { text: `Guardado en: ${res.output_path}` }));
+      showToast("Conversión completada.", "success");
+      refreshHistoryUI();
+      const outDir = res.output_path.replace(/[\\/][^\\/]+$/, "");
+      showCompletedView({
+        okCount: 1,
+        errCount: 0,
+        outputDir: outDir,
+        outputs: res.outputs || [res.output_path],
+      });
+      if (document.getElementById("conv-open-folder-check")?.checked) {
+        bridge.open_folder(res.output_path);
+      }
+    } else {
+      const live = document.getElementById("conv-live-progress");
+      if (live) live.style.display = "none";
+      const cardEl = document.getElementById("conv-card");
+      if (cardEl) cardEl.style.display = isImageExtension((sess.singleFile.ext || "").toLowerCase()) ? "grid" : "flex";
+      const errMsg = (res && res.message) || "Error al convertir.";
+      banner.className = "status-banner error";
+      banner.appendChild(createThemeIcon("error", "theme-icon-sm", "Error"));
+      banner.appendChild(el("span", { text: errMsg }));
       banner.appendChild(
         el("button", {
           type: "button",
           className: "btn-secondary",
-          text: "Abrir carpeta",
-          onclick: () => bridge.open_folder(res.output_path),
+          text: "Ver detalle técnico",
+          onclick: () =>
+            window.dispatchEvent(
+              new CustomEvent("docforge:show-error", {
+                detail: {
+                  code: "ERR_CONVERSION_FAILED",
+                  file: sess.singleFile?.name || "--",
+                  engine: "DocForge Converter Engine",
+                  path: sess.singleFile?.path || "--",
+                  trace: errMsg,
+                  onRetry: () => btn.click(),
+                },
+              })
+            ),
         })
       );
-      showToast("Conversión completada.", "success");
-      refreshHistoryUI();
-    } else {
-      banner.className = "status-banner error";
-      banner.appendChild(el("span", { text: (res && res.message) || "Error al convertir." }));
     }
   });
 
@@ -381,11 +703,14 @@ export function initConverter() {
     startBtn.disabled = true;
     cancelBtn.style.display = "inline-flex";
     banner.className = "status-banner";
+    showLiveProgress(sess.batchFiles);
     window.onBatchProgressUpdate(0, sess.batchFiles.length, "Iniciando lote...");
 
     const res = await bridge.convert_batch(
       sess.batchFiles.map((f) => f.path),
-      sess.selectedFormat
+      sess.selectedFormat,
+      null,
+      collectConversionOptions()
     );
 
     sess.isBatchRunning = false;
@@ -394,22 +719,27 @@ export function initConverter() {
 
     clearEl(banner);
     if (res && res.status === "ok") {
-      banner.className = res.failed > 0 ? "status-banner error" : "status-banner success";
-      banner.appendChild(
-        el("span", {
-          text: `Lote finalizado: ${res.completed} completados, ${res.failed} fallidos. Destino: ${res.output_dir}`,
-        })
-      );
-      banner.appendChild(
-        el("button", {
-          type: "button",
-          className: "btn-secondary",
-          text: "Abrir carpeta",
-          onclick: () => bridge.open_folder(res.output_dir),
-        })
-      );
       showToast(`Lote procesado (${res.completed}/${res.total}).`, res.failed > 0 ? "warning" : "success");
       refreshHistoryUI();
+      const outFiles = (res.results || []).filter((r) => r.success && r.output).map((r) => r.output);
+      showCompletedView({
+        okCount: res.completed || 0,
+        errCount: res.failed || 0,
+        outputDir: res.output_dir,
+        outputs: outFiles,
+      });
+      if (document.getElementById("conv-batch-open-folder-check")?.checked && res.output_dir) {
+        bridge.open_folder(res.output_dir);
+      }
+    } else {
+      const live = document.getElementById("conv-live-progress");
+      if (live) live.style.display = "none";
+      document.getElementById("conv-batch-card").style.display = "flex";
+      const errMsg = (res && res.message) || "Error al procesar el lote.";
+      banner.className = "status-banner error";
+      banner.appendChild(createThemeIcon("error", "theme-icon-sm", "Error"));
+      banner.appendChild(el("span", { text: errMsg }));
+      showToast(errMsg, "error");
     }
   });
 
@@ -433,23 +763,48 @@ export function initConverter() {
     if (res && res.status === "ok") {
       showToast(`PNG transparente guardado: ${res.output_path}`, "success", 4500);
       refreshHistoryUI();
+      if (document.getElementById("conv-open-folder-check")?.checked) {
+        bridge.open_folder(res.output_path);
+      }
     } else {
       showToast((res && res.message) || "Error en remoción de fondo.", "error");
     }
+  });
+
+  document.getElementById("img-quality-slider")?.addEventListener("input", (e) => {
+    const valEl = document.getElementById("img-quality-val");
+    if (valEl) valEl.textContent = `${e.target.value}%`;
   });
 
   document.getElementById("img-compress-btn").addEventListener("click", async () => {
     const bridge = api();
     const sess = currentSession();
     if (!bridge || !sess.singleFile) return;
+    const btn = document.getElementById("img-compress-btn");
     const val = document.getElementById("img-target-size-select").value;
     const targetKb = val === "none" ? null : parseInt(val, 10);
-    const res = await bridge.compress_image(sess.singleFile.path, targetKb);
-    if (res && res.status === "ok") {
-      showToast(`Imagen comprimida en: ${res.output_path}`, "success", 4500);
-      refreshHistoryUI();
-    } else {
-      showToast((res && res.message) || "Error al comprimir.", "error");
+    const opts = collectConversionOptions();
+    if (btn) btn.disabled = true;
+    try {
+      const res = await bridge.compress_image(
+        sess.singleFile.path,
+        targetKb,
+        opts.quality,
+        null,
+        opts.strip_exif,
+        opts.preserve_srgb
+      );
+      if (res && res.status === "ok") {
+        showToast(`Imagen comprimida en: ${res.output_path}`, "success", 4500);
+        refreshHistoryUI();
+        if (document.getElementById("conv-open-folder-check")?.checked) {
+          bridge.open_folder(res.output_path);
+        }
+      } else {
+        showToast((res && res.message) || "Error al comprimir.", "error");
+      }
+    } finally {
+      if (btn) btn.disabled = false;
     }
   });
 }

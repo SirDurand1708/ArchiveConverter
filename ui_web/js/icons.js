@@ -1,28 +1,56 @@
 ﻿/** Logos SVG a color planos (sin colisiones de IDs) para formatos de salida y las 9 herramientas PDF. */
 
+export const FORMAT_THEME_ICONS = {
+  pdf: "fmt_pdf.svg",
+  docx: "fmt_docx.svg",
+  xlsx: "fmt_xlsx.svg",
+  pptx: "fmt_pptx.svg",
+  txt: "fmt_txt.svg",
+  png: "fmt_png.svg",
+  jpg: "fmt_jpg.svg",
+  jpeg: "fmt_jpg.svg",
+  webp: "fmt_webp.svg",
+  bmp: "fmt_bmp.svg",
+  ico: "fmt_ico.svg",
+  tiff: "fmt_tiff.svg",
+};
+
+export const FORMAT_PNG_ICONS = {
+  pdf: "assets/icons/pdf.png",
+  docx: "assets/icons/docx.png",
+  png: "assets/icons/png.png",
+  jpg: "assets/icons/jpg.png",
+  jpeg: "assets/icons/jpg.png",
+  webp: "assets/icons/webp.png",
+  bmp: "assets/icons/bmp.png",
+  ico: "assets/icons/ico.png",
+  xlsx: "assets/icons/xlsx.png",
+  pptx: "assets/icons/pptx.png",
+};
+
 export const FORMAT_META = {
-  pdf: { label: "PDF (.pdf)", desc: "Documento portÃ¡til estÃ¡ndar", color: "#ef4444", bg: "rgba(239,68,68,0.14)" },
-  docx: { label: "Word (.docx)", desc: "Documento editable Microsoft Word", color: "#2563eb", bg: "rgba(37,99,235,0.15)" },
-  png: { label: "PNG (.png)", desc: "Imagen sin pÃ©rdida con transparencia", color: "#8b5cf6", bg: "rgba(139,92,246,0.15)" },
-  jpg: { label: "JPG (.jpg)", desc: "Imagen fotogrÃ¡fica comprimida", color: "#ec4899", bg: "rgba(236,72,153,0.15)" },
-  jpeg: { label: "JPEG (.jpeg)", desc: "Imagen fotogrÃ¡fica comprimida", color: "#f43f5e", bg: "rgba(244,63,94,0.15)" },
-  webp: { label: "WebP (.webp)", desc: "Imagen web moderna de bajo peso", color: "#10b981", bg: "rgba(16,185,129,0.15)" },
-  bmp: { label: "BMP (.bmp)", desc: "Mapa de bits sin compresiÃ³n", color: "#f59e0b", bg: "rgba(245,158,11,0.15)" },
-  tiff: { label: "TIFF (.tiff)", desc: "Imagen de archivo / imprenta", color: "#06b6d4", bg: "rgba(6,182,212,0.15)" },
-  ico: { label: "ICO (.ico)", desc: "Icono de aplicaciÃ³n Windows", color: "#3b82f6", bg: "rgba(59,130,246,0.15)" },
-  txt: { label: "Texto (.txt)", desc: "Texto plano extraÃ­do", color: "#94a3b8", bg: "rgba(148,163,184,0.16)" },
+  pdf: { label: "PDF (.pdf)", subtitle: "Estándar ISO", desc: "Conserva tipografías, vectores y maquetación compatible con cualquier lector.", color: "#ef4444", bg: "rgba(239,68,68,0.14)", foot: "VECTORIAL / UNIVERSAL" },
+  docx: { label: "Word (.docx)", subtitle: "Editable Office", desc: "Reconstrucción estructural editable con párrafos, tablas y estilos.", color: "#2563eb", bg: "rgba(37,99,235,0.15)", foot: "ESTRUCTURAL" },
+  png: { label: "PNG (.png)", subtitle: "Lossless Alpha", desc: "Máxima nitidez píxel a píxel con transparencia alfa sin pérdida.", color: "#8b5cf6", bg: "rgba(139,92,246,0.15)", foot: "CANAL ALFA 32-BIT" },
+  jpg: { label: "JPG (.jpg)", subtitle: "Fotografía Rápida", desc: "Gráficos rasterizados de alta resolución optimizados para web y peso ligero.", color: "#ec4899", bg: "rgba(236,72,153,0.15)", foot: "COMPRIMIDO" },
+  jpeg: { label: "JPEG (.jpeg)", subtitle: "Fotografía Rápida", desc: "Imagen fotográfica comprimida compatible universalmente.", color: "#f43f5e", bg: "rgba(244,63,94,0.15)", foot: "COMPRIMIDO" },
+  webp: { label: "WebP (.webp)", subtitle: "Ultra Rápido", desc: "Formato web moderno con excelente compresión y soporte de transparencia.", color: "#10b981", bg: "rgba(16,185,129,0.15)", foot: "MODERNO WEB" },
+  bmp: { label: "BMP (.bmp)", subtitle: "Sin Compresión", desc: "Mapa de bits puro sin pérdida ni compresión para edición directa.", color: "#f59e0b", bg: "rgba(245,158,11,0.15)", foot: "MAPA DE BITS" },
+  tiff: { label: "TIFF (.tiff)", subtitle: "Imprenta / Archivo", desc: "Imagen de archivo profesional de alta fidelidad.", color: "#06b6d4", bg: "rgba(6,182,212,0.15)", foot: "ALTA FIDELIDAD" },
+  ico: { label: "ICO (.ico)", subtitle: "Favicon Multi", desc: "Icono de aplicación Windows multi-resolución (16px a 256px).", color: "#3b82f6", bg: "rgba(59,130,246,0.15)", foot: "MULTI-TAMAÑO" },
+  txt: { label: "Texto (.txt)", subtitle: "Texto Puro", desc: "Extrae únicamente el texto plano limpio en codificación UTF-8.", color: "#94a3b8", bg: "rgba(148,163,184,0.16)", foot: "UTF-8 PURO" },
 };
 
 export const PDF_TOOLS_META = {
-  merge: { label: "Unir PDFs", desc: "Combina dos o mÃ¡s documentos PDF en un solo archivo ordenado." },
-  split: { label: "Dividir PDF", desc: "Extrae un rango de pÃ¡ginas o separa cada pÃ¡gina en un archivo." },
-  compress: { label: "Comprimir PDF", desc: "Reduce el peso del PDF ajustando resoluciÃ³n y compresiÃ³n." },
-  extract: { label: "Extraer Fotos", desc: "Extrae todas las imÃ¡genes incrustadas dentro del documento PDF." },
-  rotate: { label: "Rotar PÃ¡ginas", desc: "Gira todas las pÃ¡ginas del PDF 90Â°, 180Â° o 270Â°." },
-  watermark: { label: "Marca de Agua", desc: "Estampa un texto diagonal semitransparente sobre cada pÃ¡gina." },
-  sign: { label: "Firmar PDF", desc: "Inserta una imagen de firma en la posiciÃ³n elegida del documento." },
-  security: { label: "Seguridad PDF", desc: "Protege con cifrado AES-256 o desbloquea un PDF con clave." },
-  ocr: { label: "OCR Local", desc: "Reconoce texto en PDFs escaneados usando RapidOCR sin conexiÃ³n." },
+  merge: { label: "Unir PDFs", badge: "UNIR / LOTE", icon: "unir_pdf", desc: "Combina dos o más documentos PDF en un solo archivo ordenado." },
+  split: { label: "Dividir PDF", badge: "RANGOS / PÁGINAS", icon: "dividir_pdf", desc: "Extrae un rango de páginas o separa cada página en un archivo." },
+  compress: { label: "Comprimir PDF", badge: "REDUCCIÓN LOCAL", icon: "comprimir_pdf", desc: "Reduce el peso del PDF ajustando resolución y compresión." },
+  extract: { label: "Extraer Fotos", badge: "EXTRACCIÓN", icon: "extraer_fotos", desc: "Extrae todas las imágenes incrustadas dentro del documento PDF." },
+  rotate: { label: "Rotar y Reordenar", badge: "ESTRUCTURA", icon: "rotar_reordenar", desc: "Gira todas las páginas del PDF 90°, 180° o 270°." },
+  watermark: { label: "Marca de Agua", badge: "SELLO / NUMERACIÓN", icon: "marca_agua", desc: "Estampa un texto diagonal semitransparente sobre cada página." },
+  sign: { label: "Firmar PDF", badge: "FIRMA", icon: "firmar_pdf", desc: "Inserta una imagen de firma en la posición elegida del documento." },
+  security: { label: "Proteger / Desbloquear", badge: "CIFRADO AES-256", icon: "proteger_desbloquear", desc: "Protege con cifrado AES-256 o desbloquea un PDF con clave." },
+  ocr: { label: "OCR Local", badge: "OCR / TEXTO", icon: "ocr_local", desc: "Reconoce texto en PDFs escaneados usando RapidOCR sin conexión." },
 };
 
 export function getFormatSvg(fmt) {

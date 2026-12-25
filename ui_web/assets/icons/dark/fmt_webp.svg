@@ -1,0 +1,7 @@
+﻿<svg fill="none" height="48" viewBox="0 0 48 48" width="48" xmlns="http://www.w3.org/2000/svg">
+<rect fill="#2F81F7" fill-opacity="0.15" height="24" rx="2" stroke="#8b949e" stroke-width="1.5" width="32" x="8" y="8"></rect>
+<path d="M12 21C15 15 19 15 22 20C25 25 29 25 32 19L35 16" stroke="#2F81F7" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path>
+<path d="M31 16H35V20" stroke="#e6edf3" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path>
+<rect fill="#2F81F7" fill-opacity="0.15" height="10" rx="2" stroke="#2F81F7" stroke-width="1.5" width="22" x="13" y="29"></rect>
+<text fill="#e6edf3" font-family="JetBrains Mono, monospace" font-size="6.8" font-weight="600" letter-spacing="0.03em" text-anchor="middle" x="24" y="36">WEBP</text>
+</svg>
