@@ -1,6 +1,6 @@
-# 🤝 Guía de Contribución a ArchiveConverter
+# 🤝 Guía de Contribución a DocForge
 
-¡Gracias por tu interés en colaborar con **ArchiveConverter**! Este es un proyecto de código abierto impulsado por la comunidad con el firme propósito de devolver a los usuarios el control y la privacidad sobre sus documentos.
+¡Gracias por tu interés en colaborar con **DocForge**! Este es un proyecto de código abierto impulsado por la comunidad con el firme propósito de devolver a los usuarios el control y la privacidad sobre sus documentos.
 
 ---
 
@@ -18,8 +18,8 @@ Antes de desarrollar cualquier funcionalidad, ten en cuenta los siguientes pilar
 
 1. **Clonar el repositorio:**
    ```bash
-   git clone https://github.com/SirDurand1708/ArchiveConverter.git
-   cd ArchiveConverter
+   git clone https://github.com/SirDurand1708/DocForge.git
+   cd DocForge
    ```
 
 2. **Crear y activar un entorno virtual (Python 3.11+):**
@@ -31,13 +31,15 @@ Antes de desarrollar cualquier funcionalidad, ten en cuenta los siguientes pilar
 3. **Instalar dependencias de desarrollo y producción:**
    ```powershell
    pip install --upgrade pip
-   pip install -r requirements.txt
-   pip install pyinstaller
+   pip install -r requirements-dev.txt
    ```
 
-4. **Ejecutar la suite de pruebas unitarias:**
+4. **Ejecutar lint, tipado y pruebas automatizadas:**
    ```powershell
-   python -m unittest discover tests
+   ruff check .
+   ruff format --check .
+   mypy core ui_web/api.py
+   python -m pytest tests/ -v --ignore=tests/test_office_converters.py
    ```
 
 5. **Lanzar la interfaz gráfica en modo local:**
@@ -57,10 +59,7 @@ Antes de desarrollar cualquier funcionalidad, ten en cuenta los siguientes pilar
    ```
 2. Realiza tus modificaciones manteniendo el estilo de código limpio y comentarios descriptivos.
 3. Agrega pruebas unitarias dentro del directorio `tests/` para cualquier nueva función o caso de error corregido.
-4. Asegúrate de que todos los tests pasen con éxito antes de enviar:
-   ```bash
-   python -m unittest discover tests
-   ```
+4. Asegúrate de que `ruff`, `mypy` y todos los tests pasen con éxito antes de enviar.
 5. Realiza tus commits con mensajes claros:
    ```bash
    git commit -m "feat(pdf): añadir soporte para extracción de metadatos"
@@ -73,7 +72,7 @@ Antes de desarrollar cualquier funcionalidad, ten en cuenta los siguientes pilar
 
 - Código en Python compatible con Python 3.11 en adelante.
 - Uso de `pathlib.Path` para manipulación de rutas multiplataforma.
-- Tipado estático con `typing` (`Optional`, `Dict`, `List`, `Tuple`, etc.).
-- Manejo de excepciones defensivo: fallos en conversiones deben devolver mensajes legibles al usuario sin provocar cierres inesperados de la aplicación.
+- Tipado estático verificado con `mypy` (`Optional`, `Dict`, `List`, `Tuple`, etc.).
+- Aislamiento de cargas nativas/COM en subprocesos (`core/workers/`) y manejo de excepciones defensivo mediante `OperationResult` (`core/contracts/`).
 
-¡Gracias por hacer de ArchiveConverter una herramienta más útil, rápida y segura para todos!
+¡Gracias por hacer de DocForge una herramienta más útil, rápida y segura para todos!

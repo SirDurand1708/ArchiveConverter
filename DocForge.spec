@@ -20,7 +20,7 @@ elif os.environ.get('REQUIRE_OFFLINE_MODEL') == '1':
     )
 
 # Copiar metadatos de paquetes que usan importlib.metadata (resuelve PackageNotFoundError)
-for pkg in ['tqdm', 'numpy', 'jsonschema']:
+for pkg in ['numpy', 'jsonschema']:
     try:
         datas.extend(copy_metadata(pkg))
     except Exception:
@@ -44,6 +44,20 @@ hiddenimports = [
     'rapidocr_onnxruntime',
     'reportlab',
     'pymupdf',
+    'core.contracts',
+    'core.contracts.results',
+    'core.infra',
+    'core.infra.crash_handler',
+    'core.infra.process_supervisor',
+    'core.workers',
+    'core.workers.office_worker',
+    'core.workers.ocr_worker',
+    'core.workers.pdf_heavy_worker',
+    'core.services.pdf_service',
+    'core.services.history_service',
+    'core.services.app_service',
+    'core.server',
+    'core.server.http_api',
     'webview',
     'webview.platforms.winforms',
     'webview.platforms.edgechromium',

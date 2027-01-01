@@ -274,10 +274,17 @@ class TestV130Infra(unittest.TestCase):
         doc.new_page(width=200, height=200)
         doc.save(str(pdf_in))
         doc.close()
-        with patch("core.ocr_engine.OCREngine.process_pdf", return_value=self.tmp_dir / "api_ocr_ocr.txt"):
+
+        def _fake_ocr_isolated(input_path, output_format="txt", output_path=None, cancel_event=None):
+            out = Path(output_path)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text("texto ocr simulado", encoding="utf-8")
+            return out
+
+        with patch("core.services.pdf_service.run_ocr_isolated", side_effect=_fake_ocr_isolated):
             ocr_res = api.pdf_ocr(str(pdf_in), output_format="txt", output_dir=str(self.tmp_dir))
             self.assertTrue(ocr_res["success"])
-            self.assertTrue(ocr_res["output_path"].endswith("api_ocr_ocr.txt"))
+            self.assertTrue(ocr_res["output_path"].endswith(".txt"))
 
 
 if __name__ == "__main__":

@@ -23,14 +23,17 @@ jobs:
       - name: Install dependencies & tooling
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install ruff pytest pytest-cov
+          pip install -r requirements-dev.txt
 
       - name: Lint & Format check (Ruff)
         run: |
           ruff check .
           ruff format --check .
 
+      - name: Type check (Mypy)
+        run: |
+          mypy core ui_web/api.py
+
       - name: Run headless test suite with coverage gate
         run: |
-          python -m pytest tests/ -v --ignore=tests/test_office_converters.py --cov=core/services --cov-fail-under=85
+          python -m pytest tests/ -v --ignore=tests/test_office_converters.py --cov=core/services --cov=core/contracts --cov=core/server --cov-fail-under=85

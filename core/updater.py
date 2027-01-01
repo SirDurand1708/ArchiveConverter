@@ -1,5 +1,6 @@
 import hashlib
 import json
+import logging
 import re
 import subprocess
 import sys
@@ -10,6 +11,8 @@ import uuid
 import zipfile
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional, Tuple
+
+_logger = logging.getLogger("DocForge")
 
 APP_VERSION = "1.5.0"
 GITHUB_RELEASES_API = "https://api.github.com/repos/SirDurand1708/DocForge/releases/latest"
@@ -64,10 +67,11 @@ def check_for_updates(
             if resp.status != 200:
                 return None
             payload = json.loads(resp.read().decode("utf-8"))
-    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, ValueError, OSError):
-        # Fallo silencioso garantizado en entornos offline o sin conectividad
+    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, ValueError, OSError) as exc:
+        _logger.info("No se pudo consultar actualizaciones (offline o HTTP): %s", exc)
         return None
-    except Exception:
+    except Exception as exc:
+        _logger.warning("Error inesperado comprobando actualizaciones: %s", exc)
         return None
 
     tag_name = payload.get("tag_name", "")
@@ -161,7 +165,8 @@ def verify_release_sha256(
             if resp.status != 200:
                 return False
             content = resp.read().decode("utf-8", errors="replace")
-    except Exception:
+    except Exception as exc:
+        _logger.warning("Fallo al descargar/leer SHA256SUMS.txt: %s", exc)
         return False
 
     target_name = (asset_name or downloaded_file.name).strip().lower()
@@ -285,9 +290,11 @@ def download_update(
 
         partial_path.replace(dest_path)
         return dest_path
-    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError):
+    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, OSError) as exc:
+        _logger.warning("Error descargando actualización: %s", exc)
         return None
-    except Exception:
+    except Exception as exc:
+        _logger.warning("Error inesperado descargando actualización: %s", exc)
         return None
     finally:
         if partial_path.exists():
@@ -371,13 +378,30 @@ def apply_update_and_restart(
     downloaded_file: Path,
     target_exe: Optional[Path] = None,
     exit_app: bool = True,
+    expected_asset_name: Optional[str] = None,
+    sha256sums_url: Optional[str] = None,
+    require_sha256: bool = False,
 ) -> Path:
     """
-    Genera `update.bat`, lo ejecuta en segundo plano desacoplado mediante `subprocess.Popen`
-    y cierra inmediatamente la aplicación con `sys.exit(0)` para liberar el ejecutable.
+    Valida opcionalmente SHA-256 (fail-closed cuando require_sha256=True o se pasa sha256sums_url),
+    genera `update.bat`, lo ejecuta desacoplado vía `subprocess.Popen` y cierra la app con `sys.exit(0)`.
     """
+    downloaded_path = Path(downloaded_file)
+    if require_sha256 or sha256sums_url is not None:
+        ok = verify_release_sha256(
+            downloaded_path,
+            sha256sums_url,
+            asset_name=expected_asset_name,
+        )
+        if not ok:
+            _logger.warning(
+                "Actualización bloqueada: verificación SHA-256 fallida o ausente para '%s'.",
+                downloaded_path.name,
+            )
+            raise ValueError("Verificación SHA-256 fallida o ausente para el paquete de actualización.")
+
     exe_path = Path(target_exe) if target_exe else Path(sys.executable)
-    bat_path = generate_update_script(downloaded_file=downloaded_file, target_exe=exe_path)
+    bat_path = generate_update_script(downloaded_file=downloaded_path, target_exe=exe_path)
 
     try:
         from .single_instance import SingleInstanceManager

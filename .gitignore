@@ -34,6 +34,8 @@ dist_installer/
 tests/output_files/
 tests/sample_files/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 *.tmp

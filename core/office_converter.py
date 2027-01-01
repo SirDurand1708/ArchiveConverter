@@ -111,12 +111,12 @@ class OfficeConverter(BaseConverter):
             except Exception:
                 pass
 
-            reused = com_session is not None and "excel" in com_session
-            excel = com_session["excel"]["app"] if reused else None
+            reused_entry = com_session.get("excel") if com_session is not None else None
+            excel = reused_entry["app"] if reused_entry else None
             wb = None
-            com_pid: Optional[int] = com_session["excel"]["pid"] if reused else None
+            com_pid: Optional[int] = reused_entry["pid"] if reused_entry else None
             com_failed = False
-            before_pids = set() if reused else _snapshot_pids("EXCEL.EXE")
+            before_pids = set() if reused_entry else _snapshot_pids("EXCEL.EXE")
             try:
                 xlTypePDF = 0
                 xlPortrait = 1
@@ -380,12 +380,12 @@ class OfficeConverter(BaseConverter):
             except Exception:
                 pass
 
-            reused = com_session is not None and "ppt" in com_session
-            ppt = com_session["ppt"]["app"] if reused else None
+            reused_entry = com_session.get("ppt") if com_session is not None else None
+            ppt = reused_entry["app"] if reused_entry else None
             pres = None
-            com_pid: Optional[int] = com_session["ppt"]["pid"] if reused else None
+            com_pid: Optional[int] = reused_entry["pid"] if reused_entry else None
             com_failed = False
-            before_pids = set() if reused else _snapshot_pids("POWERPNT.EXE")
+            before_pids = set() if reused_entry else _snapshot_pids("POWERPNT.EXE")
             try:
                 ppSaveAsPDF = 32
 
@@ -459,7 +459,7 @@ class OfficeConverter(BaseConverter):
             Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "LibreOffice" / "program" / "soffice.exe",
         ]
         for c in candidates:
-            p = Path(c)
+            p = Path(str(c))
             if p.exists():
                 return str(p)
         return None

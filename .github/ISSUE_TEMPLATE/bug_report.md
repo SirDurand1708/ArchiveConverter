@@ -10,7 +10,7 @@ assignees: ''
 Una descripción clara y concisa de lo que ocurre.
 
 ## 🔁 Pasos para Reproducir
-1. Abrir la aplicación ('ArchiveConverter.exe' o vía comando).
+1. Abrir la aplicación ('DocForge.exe' o vía comando).
 2. Seleccionar o arrastrar el archivo '...'
 3. Elegir la conversión a '...' (o la herramienta PDF '...').
 4. Hacer clic en '...'
@@ -20,7 +20,7 @@ Una descripción clara y concisa de lo que ocurre.
 Una descripción clara de lo que esperabas que sucediera.
 
 ## 💻 Entorno del Sistema
-- **Versión de ArchiveConverter:** [ej: 1.1.0]
+- **Versión de DocForge:** [ej: 1.5.0]
 - **Modo:** [Portable (.zip) / Instalador (.exe) / Código Fuente (Python)]
 - **Sistema Operativo:** [Windows 10 / Windows 11]
 - **Formato del archivo de entrada:** [ej: .xlsx, .pdf, .docx, .png]

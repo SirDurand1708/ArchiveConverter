@@ -7,10 +7,11 @@ from typing import Optional
 
 
 def _launch_modern_gui(initial_file: Optional[str] = None) -> None:
-    """Inicia la interfaz gráfica web moderna con instancia única y logging rotativo."""
+    """Inicia la interfaz gráfica web moderna con instancia única, crash handler y logging rotativo."""
     instance_mgr = None
     try:
-        from core.diagnostics import init_logging, shutdown_logging
+        from core.diagnostics import init_logging
+        from core.infra.crash_handler import install_global_crash_handlers
         from core.single_instance import SingleInstanceManager
         from ui_web import run_modern_gui
         from ui_web.api import DesktopAPI
@@ -24,6 +25,7 @@ def _launch_modern_gui(initial_file: Optional[str] = None) -> None:
             sys.exit(0)
 
         init_logging(is_primary=True)
+        install_global_crash_handlers()
         run_modern_gui(initial_file=initial_file)
     except SystemExit:
         raise
@@ -35,6 +37,12 @@ def _launch_modern_gui(initial_file: Optional[str] = None) -> None:
         traceback.print_exc(file=sys.stderr)
         sys.exit(1)
     finally:
+        try:
+            from core.workers import shutdown_all_workers
+
+            shutdown_all_workers()
+        except Exception:
+            pass
         if instance_mgr is not None:
             try:
                 instance_mgr.release()
@@ -42,10 +50,46 @@ def _launch_modern_gui(initial_file: Optional[str] = None) -> None:
                 pass
         try:
             from core.diagnostics import shutdown_logging
+            from core.infra.crash_handler import uninstall_global_crash_handlers
 
+            uninstall_global_crash_handlers()
             shutdown_logging()
         except Exception:
             pass
+
+
+def _launch_api_server(host: str = "127.0.0.1", port: int = 0) -> None:
+    """Inicia el servidor HTTP local en loopback e imprime el handshake JSON en stdout."""
+    import json
+    import signal
+
+    from core.diagnostics import init_logging, shutdown_logging
+    from core.infra.crash_handler import install_global_crash_handlers, uninstall_global_crash_handlers
+    from core.server import LocalAPIServer
+
+    init_logging(is_primary=True)
+    install_global_crash_handlers()
+    server = LocalAPIServer(host=host, port=port)
+    try:
+        info = server.start()
+
+        def _on_signal(_signum, _frame) -> None:
+            server.stop(shutdown_workers=False)
+
+        for sig_name in ("SIGINT", "SIGTERM"):
+            sig = getattr(signal, sig_name, None)
+            if sig is not None:
+                try:
+                    signal.signal(sig, _on_signal)
+                except Exception:
+                    pass
+
+        print(json.dumps(info), flush=True)
+        server.wait()
+    finally:
+        server.stop(shutdown_workers=True)
+        uninstall_global_crash_handlers()
+        shutdown_logging()
 
 
 def handle_conversion(args, manager):
@@ -88,6 +132,7 @@ def main():
     if len(sys.argv) == 2 and not sys.argv[1].startswith("-"):
         subcmds = {
             "gui",
+            "serve",
             "merge",
             "split",
             "compress",
@@ -128,6 +173,15 @@ def main():
     # Subcomando: gui
     parser_gui = subparsers.add_parser("gui", help="Abrir la interfaz gráfica de escritorio")
     parser_gui.add_argument("file", nargs="?", help="Archivo inicial a precargar en la interfaz")
+
+    # Subcomando: serve (sidecar HTTP+JSON local listo para Tauri)
+    parser_serve = subparsers.add_parser(
+        "serve", help="Iniciar el servidor HTTP+JSON local en 127.0.0.1 para frontends externos (Tauri)"
+    )
+    parser_serve.add_argument(
+        "--host", default="127.0.0.1", help="Host loopback (solo 127.0.0.1 o localhost)"
+    )
+    parser_serve.add_argument("--port", type=int, default=0, help="Puerto TCP (0 = asignación automática)")
 
     # Subcomando: merge
     parser_merge = subparsers.add_parser("merge", help="Unir múltiples archivos PDF en uno solo")
@@ -225,6 +279,10 @@ def main():
             print(f"[ERROR] Smoke test GUI fallido: {exc}", file=sys.stderr)
             traceback.print_exc(file=sys.stderr)
             sys.exit(1)
+
+    if args.command == "serve":
+        _launch_api_server(host=args.host, port=args.port)
+        return
 
     from core import ConverterManager, PDFToolkit
 

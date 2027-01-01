@@ -1,15 +1,18 @@
+import logging
 from pathlib import Path
 from typing import Optional, Set, Tuple
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 from .base import BaseConverter
+
+_logger = logging.getLogger("DocForge")
 
 # Soporte perezoso (lazy) para fotos de iPhone (.heic, .heif) para acelerar el inicio
 _heif_initialized = False
 
 
-def _ensure_heif_support():
+def _ensure_heif_support() -> None:
     global _heif_initialized
     if not _heif_initialized:
         try:
@@ -21,10 +24,36 @@ def _ensure_heif_support():
             pass
 
 
+def _prepare_image_with_exif(
+    raw_img: Image.Image,
+) -> Tuple[Image.Image, Optional[bytes], Optional[bytes]]:
+    """
+    Aplica transposición de orientación EXIF preservando píxeles derechos antes de
+    eliminar metadatos. Normaliza Orientation=1 sobre una copia independiente de EXIF
+    sin mutar raw_img antes de transponer.
+    """
+    exif_bytes: Optional[bytes] = raw_img.info.get("exif")
+    icc_profile: Optional[bytes] = raw_img.info.get("icc_profile")
+
+    transposed = ImageOps.exif_transpose(raw_img)
+
+    if exif_bytes:
+        try:
+            exif_copy = Image.Exif()
+            exif_copy.load(exif_bytes)
+            if exif_copy.get(0x0112) not in (None, 1):
+                exif_copy[0x0112] = 1
+                exif_bytes = exif_copy.tobytes()
+        except Exception:
+            pass
+
+    return transposed, exif_bytes, icc_profile
+
+
 class ImageConverter(BaseConverter):
     """
     Maneja conversiones de imágenes incluyendo soporte nativo para fotos de iPhone (.heic, .heif),
-    garantizando espacios de color limpios (RGBA -> RGB) y compresión inteligente.
+    garantizando espacios de color limpios (RGBA -> RGB), orientación EXIF correcta y compresión inteligente.
     """
 
     INPUTS: Set[str] = {
@@ -57,14 +86,16 @@ class ImageConverter(BaseConverter):
         out_ext: str,
         strip_exif: bool = True,
         preserve_srgb: bool = True,
+        exif_bytes: Optional[bytes] = None,
+        icc_profile: Optional[bytes] = None,
     ) -> None:
         """Aplica política de metadatos EXIF y perfil ICC/sRGB al guardar imágenes."""
         if not strip_exif and out_ext in {".jpg", ".jpeg", ".webp", ".tiff", ".tif", ".png"}:
-            exif_bytes = img.info.get("exif")
-            if exif_bytes:
-                save_kwargs["exif"] = exif_bytes
+            payload_exif = exif_bytes if exif_bytes is not None else img.info.get("exif")
+            if payload_exif:
+                save_kwargs["exif"] = payload_exif
         if preserve_srgb and out_ext in {".jpg", ".jpeg", ".png", ".webp"}:
-            icc = img.info.get("icc_profile")
+            icc = icc_profile if icc_profile is not None else img.info.get("icc_profile")
             if icc:
                 save_kwargs["icc_profile"] = icc
 
@@ -82,9 +113,9 @@ class ImageConverter(BaseConverter):
             _ensure_heif_support()
         try:
             with Image.open(input_path) as raw_img:
-                img = raw_img
+                img, exif_bytes, icc_profile = _prepare_image_with_exif(raw_img)
                 out_ext = target_ext.lower()
-                save_kwargs = {}
+                save_kwargs: dict = {}
 
                 # Formatos que requieren modo RGB sin canal alfa (fondo blanco)
                 if out_ext in {".jpg", ".jpeg", ".pdf"}:
@@ -101,7 +132,7 @@ class ImageConverter(BaseConverter):
 
                 # Parámetros según formato
                 if out_ext in {".jpg", ".jpeg", ".webp"}:
-                    save_kwargs["quality"] = quality
+                    save_kwargs["quality"] = max(10, min(100, int(quality)))
                     save_kwargs["optimize"] = True
                 elif out_ext == ".png":
                     save_kwargs["optimize"] = True
@@ -115,11 +146,17 @@ class ImageConverter(BaseConverter):
                     out_ext,
                     strip_exif=bool(strip_exif),
                     preserve_srgb=bool(preserve_srgb),
+                    exif_bytes=exif_bytes,
+                    icc_profile=icc_profile,
                 )
                 img.save(output_path, **save_kwargs)
                 return output_path
-        except Image.DecompressionBombError:
+        except Image.DecompressionBombError as err:
+            _logger.warning("Decompression bomb detectada al convertir imagen: %s", err)
             raise ValueError("La imagen es excesivamente grande y excede los límites seguros de memoria.")
+        except Exception as err:
+            _logger.error("Error convirtiendo imagen (%s): %s", target_ext, err)
+            raise
 
     @classmethod
     def compress_image(
@@ -132,7 +169,7 @@ class ImageConverter(BaseConverter):
         preserve_srgb: bool = True,
     ) -> Tuple[Path, int, int]:
         """
-        Comprime una imagen reduciendo su peso.
+        Comprime una imagen reduciendo su peso y corrigiendo orientación EXIF.
         Si se especifica max_size_kb (ej: 1024 para 1MB), ajusta iterativamente
         la calidad y las dimensiones hasta cumplir el objetivo de tamaño.
         Devuelve: (output_path, tamaño_anterior_bytes, tamaño_nuevo_bytes)
@@ -158,7 +195,7 @@ class ImageConverter(BaseConverter):
 
         try:
             with Image.open(in_p) as raw_img:
-                img = raw_img
+                img, exif_bytes, icc_profile = _prepare_image_with_exif(raw_img)
                 # Asegurar modo RGB si se guarda como JPEG
                 if out_ext in {".jpg", ".jpeg"} and img.mode in ("RGBA", "LA", "P"):
                     bg = Image.new("RGB", img.size, (255, 255, 255))
@@ -172,25 +209,27 @@ class ImageConverter(BaseConverter):
 
                 # Si no hay límite de tamaño, aplicar compresión simple por calidad
                 if not max_size_kb:
-                    save_kwargs = {"optimize": True}
+                    save_kwargs: dict = {"optimize": True}
                     if out_ext in {".jpg", ".jpeg", ".webp"}:
-                        save_kwargs["quality"] = target_quality
+                        save_kwargs["quality"] = max(10, min(100, int(target_quality)))
                     cls._apply_metadata_options(
                         raw_img,
                         save_kwargs,
                         out_ext,
                         strip_exif=bool(strip_exif),
                         preserve_srgb=bool(preserve_srgb),
+                        exif_bytes=exif_bytes,
+                        icc_profile=icc_profile,
                     )
                     img.save(out_p, **save_kwargs)
                     return out_p, orig_size, out_p.stat().st_size
 
                 # Compresión adaptativa orientada a objetivo (Target Size en KB)
                 target_bytes = max_size_kb * 1024
-                current_quality = target_quality
+                current_quality = max(10, min(100, int(target_quality)))
                 current_img = img.copy()
 
-                for step in range(5):
+                for _step in range(5):
                     save_kwargs = {"optimize": True}
                     if out_ext in {".jpg", ".jpeg", ".webp"}:
                         save_kwargs["quality"] = current_quality
@@ -200,6 +239,8 @@ class ImageConverter(BaseConverter):
                         out_ext,
                         strip_exif=bool(strip_exif),
                         preserve_srgb=bool(preserve_srgb),
+                        exif_bytes=exif_bytes,
+                        icc_profile=icc_profile,
                     )
                     current_img.save(out_p, **save_kwargs)
 
@@ -211,13 +252,16 @@ class ImageConverter(BaseConverter):
                     if current_quality > 40:
                         current_quality -= 15
                     else:
-                        # Reducir dimensiones al 80%
                         new_w = int(current_img.width * 0.8)
                         new_h = int(current_img.height * 0.8)
                         if new_w < 200 or new_h < 200:
-                            break  # No reducir más para evitar distorsión
+                            break
                         current_img = current_img.resize((new_w, new_h), Image.Resampling.LANCZOS)
 
                 return out_p, orig_size, out_p.stat().st_size
-        except Image.DecompressionBombError:
+        except Image.DecompressionBombError as err:
+            _logger.warning("Decompression bomb detectada al comprimir imagen: %s", err)
             raise ValueError("La imagen es excesivamente grande y excede los límites seguros de memoria.")
+        except Exception as err:
+            _logger.error("Error comprimiendo imagen: %s", err)
+            raise

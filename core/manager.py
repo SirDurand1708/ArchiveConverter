@@ -24,7 +24,7 @@ class ConverterManager:
         """Allows registering custom or future converters (e.g. Audio, Video, Data)."""
         self.converters.append(converter)
 
-    def get_supported_target_formats(self, input_file: str | Path) -> Set[str]:
+    def get_supported_target_formats(self, input_file: str | Path) -> List[str]:
         """
         Given an input file, returns all available output formats.
         Crucial for UI dropdowns and auto-discovery.

@@ -1,8 +1,13 @@
 import gc
+import logging
+import threading
 from pathlib import Path
 from typing import Any, Dict, Optional, Set
 
 from .base import BaseConverter
+
+_logger = logging.getLogger("DocForge")
+_MAX_RENDER_DIM = 4096
 
 
 class DocumentConverter(BaseConverter):
@@ -48,12 +53,12 @@ class DocumentConverter(BaseConverter):
             except Exception:
                 pass
 
-            reused = com_session is not None and "word" in com_session
-            word = com_session["word"]["app"] if reused else None
+            reused_entry = com_session.get("word") if com_session is not None else None
+            word = reused_entry["app"] if reused_entry else None
             doc = None
-            com_pid: Optional[int] = com_session["word"]["pid"] if reused else None
+            com_pid: Optional[int] = reused_entry["pid"] if reused_entry else None
             com_failed = False
-            before_pids = set() if reused else snapshot_pids("WINWORD.EXE")
+            before_pids = set() if reused_entry else snapshot_pids("WINWORD.EXE")
             try:
                 wdFormatPDF = 17
                 msoAutomationSecurityForceDisable = 3
@@ -125,6 +130,18 @@ class DocumentConverter(BaseConverter):
                 if com_failed and com_pid:
                     terminate_orphaned_pid(com_pid)
 
+    @staticmethod
+    def _pdf_to_docx_in_process(input_path: Path, output_path: Path) -> Path:
+        """Ejecuta la reconstrucción estructural PDF -> DOCX dentro del proceso actual."""
+        from pdf2docx import Converter
+
+        cv = Converter(str(input_path))
+        try:
+            cv.convert(str(output_path), start=0, end=None)
+        finally:
+            cv.close()
+        return output_path
+
     def _do_convert(
         self,
         input_path: Path,
@@ -132,21 +149,24 @@ class DocumentConverter(BaseConverter):
         target_ext: str,
         dpi: int = 150,
         com_session: Optional[Dict[str, Any]] = None,
+        use_isolated_worker: bool = True,
+        cancel_event: Optional[threading.Event] = None,
         **kwargs,
     ) -> Path:
         in_ext = input_path.suffix.lower()
         out_ext = target_ext.lower()
 
-        # 1. PDF -> DOCX (Semantic/Structural conversion)
+        # 1. PDF -> DOCX (Semantic/Structural conversion, aislado por defecto en subproceso)
         if in_ext == ".pdf" and out_ext == ".docx":
-            from pdf2docx import Converter
+            if use_isolated_worker:
+                from .workers.pdf_heavy_worker import run_pdf_to_docx_isolated
 
-            cv = Converter(str(input_path))
-            try:
-                cv.convert(str(output_path), start=0, end=None)
-            finally:
-                cv.close()
-            return output_path
+                return run_pdf_to_docx_isolated(
+                    input_path=input_path,
+                    output_path=output_path,
+                    cancel_event=cancel_event,
+                )
+            return self._pdf_to_docx_in_process(input_path, output_path)
 
         # 2. DOCX -> PDF
         if in_ext == ".docx" and out_ext == ".pdf":
@@ -183,20 +203,33 @@ class DocumentConverter(BaseConverter):
                     "Se requiere Microsoft Word o LibreOffice instalado."
                 )
 
-        # 3. PDF -> PNG or JPG (Render pages)
+        # 3. PDF -> PNG or JPG (Render pages con tope seguro de DPI/píxeles y liberación de pixmaps)
         if in_ext == ".pdf" and out_ext in {".png", ".jpg"}:
             import pymupdf
 
+            clamped_dpi = max(72, min(300, int(dpi)))
             doc = pymupdf.open(str(input_path))
             try:
                 total_pages = len(doc)
-                zoom = dpi / 72.0
-                mat = pymupdf.Matrix(zoom, zoom)
+                if total_pages == 0:
+                    raise ValueError("El archivo PDF no contiene páginas para renderizar.")
+
+                def _render_page_safe(page_obj: Any, target_file: Path) -> None:
+                    zoom = float(clamped_dpi) / 72.0
+                    rect = page_obj.rect
+                    max_side_pts = max(float(rect.width), float(rect.height), 1.0)
+                    if max_side_pts * zoom > _MAX_RENDER_DIM:
+                        zoom = _MAX_RENDER_DIM / max_side_pts
+                    pix = page_obj.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom))
+                    try:
+                        pix.save(str(target_file))
+                    finally:
+                        pix = None
 
                 if total_pages == 1:
-                    page = doc[0]
-                    pix = page.get_pixmap(matrix=mat)
-                    pix.save(str(output_path))
+                    if cancel_event is not None and cancel_event.is_set():
+                        raise InterruptedError("Conversión cancelada por el usuario.")
+                    _render_page_safe(doc[0], output_path)
                     return output_path
 
                 # Multi-page export: si output_path está en staging de DocForge, devolver carpeta
@@ -205,21 +238,26 @@ class DocumentConverter(BaseConverter):
                     pages_dir = output_path.parent / f"{output_path.stem}_pages"
                     pages_dir.mkdir(parents=True, exist_ok=True)
                     for page_num in range(total_pages):
-                        pix = doc[page_num].get_pixmap(matrix=mat)
+                        if cancel_event is not None and cancel_event.is_set():
+                            raise InterruptedError("Conversión cancelada por el usuario.")
                         page_file = pages_dir / f"{input_path.stem}_page_{page_num + 1}{out_ext}"
-                        pix.save(str(page_file))
+                        _render_page_safe(doc[page_num], page_file)
                     return pages_dir
 
                 base_dir = output_path.parent
                 stem = output_path.stem
                 first_page_path = None
                 for page_num in range(total_pages):
-                    pix = doc[page_num].get_pixmap(matrix=mat)
+                    if cancel_event is not None and cancel_event.is_set():
+                        raise InterruptedError("Conversión cancelada por el usuario.")
                     page_file = base_dir / f"{stem}_page_{page_num + 1}{out_ext}"
-                    pix.save(str(page_file))
+                    _render_page_safe(doc[page_num], page_file)
                     if first_page_path is None:
                         first_page_path = page_file
                 return first_page_path or output_path
+            except Exception as err:
+                _logger.error("Error renderizando PDF a %s: %s", out_ext, err)
+                raise
             finally:
                 doc.close()
 

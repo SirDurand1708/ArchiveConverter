@@ -1,6 +1,6 @@
 import atexit
-import ctypes
 import hashlib
+import logging
 import multiprocessing
 import os
 import queue
@@ -15,6 +15,10 @@ from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
 from PIL import Image, ImageOps
+
+from .infra.process_supervisor import assign_pid_to_job, create_kill_on_close_job
+
+_logger = logging.getLogger("DocForge")
 
 
 class BackgroundRemovalError(RuntimeError):
@@ -31,81 +35,13 @@ class BackgroundRemovalValueError(BackgroundRemovalError, ValueError):
 
 
 def _win32_create_kill_on_close_job() -> Optional[int]:
-    """Crea un Windows Job Object con JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE."""
-    if sys.platform != "win32":
-        return None
-    try:
-        kernel32 = ctypes.windll.kernel32
-
-        class IO_COUNTERS(ctypes.Structure):
-            _fields_ = [
-                ("ReadOperationCount", ctypes.c_uint64),
-                ("WriteOperationCount", ctypes.c_uint64),
-                ("OtherOperationCount", ctypes.c_uint64),
-                ("ReadTransferCount", ctypes.c_uint64),
-                ("WriteTransferCount", ctypes.c_uint64),
-                ("OtherTransferCount", ctypes.c_uint64),
-            ]
-
-        class JOBOBJECT_BASIC_LIMIT_INFORMATION(ctypes.Structure):
-            _fields_ = [
-                ("PerProcessUserTimeLimit", ctypes.c_int64),
-                ("PerJobUserTimeLimit", ctypes.c_int64),
-                ("LimitFlags", ctypes.c_uint32),
-                ("MinimumWorkingSetSize", ctypes.c_size_t),
-                ("MaximumWorkingSetSize", ctypes.c_size_t),
-                ("ActiveProcessLimit", ctypes.c_uint32),
-                ("Affinity", ctypes.c_size_t),
-                ("PriorityClass", ctypes.c_uint32),
-                ("SchedulingClass", ctypes.c_uint32),
-            ]
-
-        class JOBOBJECT_EXTENDED_LIMIT_INFORMATION(ctypes.Structure):
-            _fields_ = [
-                ("BasicLimitInformation", JOBOBJECT_BASIC_LIMIT_INFORMATION),
-                ("IoInfo", IO_COUNTERS),
-                ("ProcessMemoryLimit", ctypes.c_size_t),
-                ("JobMemoryLimit", ctypes.c_size_t),
-                ("PeakProcessMemoryUsed", ctypes.c_size_t),
-                ("PeakJobMemoryUsed", ctypes.c_size_t),
-            ]
-
-        job = kernel32.CreateJobObjectW(None, None)
-        if not job:
-            return None
-
-        info = JOBOBJECT_EXTENDED_LIMIT_INFORMATION()
-        info.BasicLimitInformation.LimitFlags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-        ok = kernel32.SetInformationJobObject(
-            job,
-            9,  # JobObjectExtendedLimitInformation
-            ctypes.byref(info),
-            ctypes.sizeof(info),
-        )
-        if not ok:
-            kernel32.CloseHandle(job)
-            return None
-        return int(job)
-    except Exception:
-        return None
+    """Alias compatible hacia core.infra.process_supervisor.create_kill_on_close_job."""
+    return create_kill_on_close_job()
 
 
 def _win32_assign_pid_to_job(job_handle: Optional[int], pid: Optional[int]) -> None:
-    """Asocia un proceso hijo al Job Object para evitar procesos huérfanos en Windows."""
-    if sys.platform != "win32" or not job_handle or not pid:
-        return
-    try:
-        kernel32 = ctypes.windll.kernel32
-        PROCESS_SET_QUOTA = 0x0100
-        PROCESS_TERMINATE = 0x0001
-        proc_handle = kernel32.OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, False, int(pid))
-        if proc_handle:
-            try:
-                kernel32.AssignProcessToJobObject(ctypes.c_void_p(job_handle), proc_handle)
-            finally:
-                kernel32.CloseHandle(proc_handle)
-    except Exception:
-        pass
+    """Alias compatible hacia core.infra.process_supervisor.assign_pid_to_job."""
+    assign_pid_to_job(job_handle, pid)
 
 
 def _normalize_image_array_to_uint8(arr: np.ndarray, mode: str) -> np.ndarray:
@@ -119,12 +55,12 @@ def _normalize_image_array_to_uint8(arr: np.ndarray, mode: str) -> np.ndarray:
             return np.clip(arr.astype(np.float32) * scale, 0, 255).astype(np.uint8)
         return np.clip(arr, 0, 255).astype(np.uint8)
     if mode == "F":
-        clean = np.nan_to_num(arr.astype(np.float32), nan=0.0, posinf=255.0, neginf=0.0)
-        max_val = float(np.max(clean)) if clean.size else 0.0
-        min_val = float(np.min(clean)) if clean.size else 0.0
-        if 0.0 <= min_val and max_val <= 1.0:
-            clean = clean * 255.0
-        return np.clip(clean, 0.0, 255.0).astype(np.uint8)
+        clean_f: np.ndarray = np.nan_to_num(arr.astype(np.float32), nan=0.0, posinf=255.0, neginf=0.0)
+        max_val_f = float(np.max(clean_f)) if clean_f.size else 0.0
+        min_val_f = float(np.min(clean_f)) if clean_f.size else 0.0
+        if 0.0 <= min_val_f and max_val_f <= 1.0:
+            clean_f = clean_f * 255.0
+        return np.clip(clean_f, 0.0, 255.0).astype(np.uint8)
     return np.clip(arr, 0, 255).astype(np.uint8)
 
 
@@ -156,34 +92,34 @@ def sanitize_and_load_image(
                 except Exception:
                     pass
 
-            img = ImageOps.exif_transpose(img)
-            orig_w, orig_h = img.size
+            work_img: Image.Image = ImageOps.exif_transpose(img)
+            orig_w, orig_h = work_img.size
 
-            if max(img.size) > max_dim:
-                img.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
+            if max(work_img.size) > max_dim:
+                work_img.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
 
             if meta_out is not None:
                 meta_out["original_width"] = int(orig_w)
                 meta_out["original_height"] = int(orig_h)
-                meta_out["downscaled"] = (img.width < orig_w) or (img.height < orig_h)
+                meta_out["downscaled"] = (work_img.width < orig_w) or (work_img.height < orig_h)
 
-            mode = img.mode
+            mode = work_img.mode
             if mode.startswith("I;16") or mode in ("I", "F"):
-                arr = np.asarray(img)
+                arr = np.asarray(work_img)
                 u8 = _normalize_image_array_to_uint8(arr, mode)
                 rgba = Image.fromarray(u8, mode="L").convert("RGBA")
             elif mode == "P":
-                rgba = img.convert("RGBA")
+                rgba = work_img.convert("RGBA")
             elif mode in ("RGBA", "LA"):
-                rgba = img.convert("RGBA")
+                rgba = work_img.convert("RGBA")
             else:
-                rgba = img.convert("RGBA")
+                rgba = work_img.convert("RGBA")
 
             prior_alpha: Optional[Image.Image] = None
-            if mode in ("RGBA", "LA") or (mode == "P" and "transparency" in img.info):
+            if mode in ("RGBA", "LA") or (mode == "P" and "transparency" in work_img.info):
                 alpha_ch = rgba.getchannel("A")
                 extrema = alpha_ch.getextrema()
-                if extrema and extrema[0] < 255:
+                if extrema and isinstance(extrema[0], (int, float)) and extrema[0] < 255:
                     prior_alpha = alpha_ch
                     bg = Image.new("RGBA", rgba.size, (128, 128, 128, 255))
                     rgb_for_model = Image.alpha_composite(bg, rgba).convert("RGB")
@@ -790,6 +726,10 @@ class BackgroundRemover:
             while True:
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
+                    _logger.warning(
+                        "Worker IA excedió el timeout de %ss; liquidando proceso.",
+                        int(cls.WORKER_TIMEOUT_SECONDS),
+                    )
                     with cls._state_lock:
                         cls._terminate_worker_locked(graceful=False)
                     raise BackgroundRemovalError(
@@ -804,6 +744,7 @@ class BackgroundRemover:
                         with cls._state_lock:
                             exit_code = proc.exitcode
                             cls._terminate_worker_locked(graceful=False)
+                        _logger.error("Worker IA terminó inesperadamente (exitcode=%s).", exit_code)
                         raise BackgroundRemovalError(
                             "WORKER_CRASHED",
                             f"El subproceso de inferencia terminó inesperadamente (exitcode={exit_code}).",
@@ -811,6 +752,7 @@ class BackgroundRemover:
                 except (EOFError, BrokenPipeError, OSError) as err:
                     with cls._state_lock:
                         cls._terminate_worker_locked(graceful=False)
+                    _logger.error("Error de canal IPC en worker IA: %s", err)
                     raise BackgroundRemovalError(
                         "WORKER_CRASHED",
                         f"El subproceso de inferencia terminó inesperadamente: {err}",

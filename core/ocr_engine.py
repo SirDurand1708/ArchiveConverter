@@ -70,10 +70,10 @@ class OCREngine:
             raise InterruptedError("OCR cancelado por el usuario.")
         in_p = Path(image_path).resolve()
         with Image.open(in_p) as img:
-            img = ImageOps.exif_transpose(img).convert("RGB")
-            if max(img.size) > cls.MAX_RENDER_DIM:
-                img.thumbnail((cls.MAX_RENDER_DIM, cls.MAX_RENDER_DIM), Image.Resampling.LANCZOS)
-            arr = np.asarray(img)
+            work_img: Image.Image = ImageOps.exif_transpose(img).convert("RGB")
+            if max(work_img.size) > cls.MAX_RENDER_DIM:
+                work_img.thumbnail((cls.MAX_RENDER_DIM, cls.MAX_RENDER_DIM), Image.Resampling.LANCZOS)
+            arr = np.asarray(work_img)
         items = cls._ocr_numpy_image(arr)
         return "\n".join(it["text"] for it in items if it["text"])
 
@@ -150,6 +150,33 @@ class OCREngine:
                 return out_p
 
         return cls._write_text_output("\n\n".join(page_texts), out_p, fmt)
+
+    @classmethod
+    def process_pdf_isolated(
+        cls,
+        input_path: str | Path,
+        output_format: str = "txt",
+        output_path: Optional[str | Path] = None,
+        timeout: float = 180.0,
+        cancel_event: Optional[threading.Event] = None,
+    ) -> Path:
+        """Ejecuta OCR en un subproceso spawn aislado con Windows Job Object y TTL de RAM."""
+        from .workers.ocr_worker import run_ocr_isolated
+
+        return run_ocr_isolated(
+            input_path=input_path,
+            output_format=output_format,
+            output_path=output_path,
+            timeout=timeout,
+            cancel_event=cancel_event,
+        )
+
+    @classmethod
+    def shutdown_worker(cls) -> None:
+        """Detiene el worker aislado de OCR si está en ejecución."""
+        from .workers.ocr_worker import shutdown_ocr_worker
+
+        shutdown_ocr_worker()
 
     @staticmethod
     def _write_text_output(text: str, out_p: Path, fmt: str) -> Path:

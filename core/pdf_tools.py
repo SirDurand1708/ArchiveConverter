@@ -1,17 +1,26 @@
 import io
+import logging
 import tempfile
 import threading
 import time
 import uuid
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence
 
 from PIL import Image
 
+_logger = logging.getLogger("DocForge")
+
+pymupdf: Any
 try:
     import pymupdf
 except ImportError:
     pymupdf = None
+
+
+def _check_cancelled(cancel_event: Optional[threading.Event], operation: str) -> None:
+    if cancel_event is not None and cancel_event.is_set():
+        raise InterruptedError(f"{operation} cancelada por el usuario.")
 
 
 def _require_pymupdf():
@@ -75,14 +84,20 @@ class PDFToolkit:
     """
 
     @staticmethod
-    def merge(pdf_paths: Sequence[str | Path], output_path: str | Path) -> Path:
+    def merge(
+        pdf_paths: Sequence[str | Path],
+        output_path: str | Path,
+        cancel_event: Optional[threading.Event] = None,
+    ) -> Path:
         """Une múltiples archivos PDF en uno solo en el orden especificado."""
+        _require_pymupdf()
         out_p = Path(output_path).resolve()
         out_p.parent.mkdir(parents=True, exist_ok=True)
 
         merged = pymupdf.open()
         try:
             for p in pdf_paths:
+                _check_cancelled(cancel_event, "Unión de PDF")
                 file_p = Path(p).resolve()
                 if not file_p.exists():
                     raise FileNotFoundError(f"Archivo no encontrado: {file_p}")
@@ -93,14 +108,20 @@ class PDFToolkit:
                         )
                     merged.insert_pdf(doc)
 
+            _check_cancelled(cancel_event, "Unión de PDF")
             _safe_save_pdf(merged, out_p)
             return out_p
         finally:
             merged.close()
 
     @staticmethod
-    def split_all_pages(input_path: str | Path, output_dir: Optional[str | Path] = None) -> List[Path]:
+    def split_all_pages(
+        input_path: str | Path,
+        output_dir: Optional[str | Path] = None,
+        cancel_event: Optional[threading.Event] = None,
+    ) -> List[Path]:
         """Divide un PDF guardando cada página como un archivo PDF individual."""
+        _require_pymupdf()
         in_p = Path(input_path).resolve()
         out_d = Path(output_dir).resolve() if output_dir else in_p.parent
         out_d.mkdir(parents=True, exist_ok=True)
@@ -113,6 +134,7 @@ class PDFToolkit:
                 )
             total_pages = len(doc)
             for page_num in range(total_pages):
+                _check_cancelled(cancel_event, "División de PDF")
                 new_doc = pymupdf.open()
                 try:
                     new_doc.insert_pdf(doc, from_page=page_num, to_page=page_num)
@@ -126,11 +148,17 @@ class PDFToolkit:
 
     @staticmethod
     def split_range(
-        input_path: str | Path, from_page: int, to_page: int, output_path: Optional[str | Path] = None
+        input_path: str | Path,
+        from_page: int,
+        to_page: int,
+        output_path: Optional[str | Path] = None,
+        cancel_event: Optional[threading.Event] = None,
     ) -> Path:
         """
         Extrae un rango específico de páginas (índices 1-based, ej: página 1 a 3).
         """
+        _require_pymupdf()
+        _check_cancelled(cancel_event, "División de PDF")
         in_p = Path(input_path).resolve()
         out_p = (
             Path(output_path).resolve()
@@ -154,6 +182,7 @@ class PDFToolkit:
             try:
                 # pymupdf es 0-indexed
                 new_doc.insert_pdf(doc, from_page=from_page - 1, to_page=to_page - 1)
+                _check_cancelled(cancel_event, "División de PDF")
                 _safe_save_pdf(new_doc, out_p)
                 return out_p
             finally:
@@ -174,7 +203,8 @@ class PDFToolkit:
         xref_page_ref: Dict[int, "pymupdf.Page"] = {}
         xref_smask: Dict[int, int] = {}
 
-        for page in doc:
+        for page_idx in range(len(doc)):
+            page = doc[page_idx]
             if cancel_event is not None and cancel_event.is_set():
                 raise InterruptedError("Compresión de PDF cancelada por el usuario.")
             for info in page.get_images(full=True):
@@ -226,9 +256,10 @@ class PDFToolkit:
                     new_h = max(1, int(round(pil_img.height * scale)))
                     if new_w >= pil_img.width and new_h >= pil_img.height:
                         continue
-                    if pil_img.mode not in ("RGB", "L"):
-                        pil_img = pil_img.convert("RGB")
-                    resized = pil_img.resize((new_w, new_h), Image.Resampling.LANCZOS)
+                    work_img: Image.Image = (
+                        pil_img if pil_img.mode in ("RGB", "L") else pil_img.convert("RGB")
+                    )
+                    resized = work_img.resize((new_w, new_h), Image.Resampling.LANCZOS)
                     buf = io.BytesIO()
                     resized.save(buf, format="JPEG", quality=jpeg_quality, optimize=True)
                     new_bytes = buf.getvalue()
@@ -269,12 +300,12 @@ class PDFToolkit:
         Optimiza y reduce el tamaño de un PDF aplicando deflación de streams,
         eliminación de objetos no utilizados y downsampling opcional (150/96 DPI).
         """
+        _require_pymupdf()
         in_p = Path(input_path).resolve()
         out_p = Path(output_path).resolve() if output_path else in_p.with_stem(f"{in_p.stem}_comprimido")
         out_p.parent.mkdir(parents=True, exist_ok=True)
 
-        if cancel_event is not None and cancel_event.is_set():
-            raise InterruptedError("Compresión de PDF cancelada por el usuario.")
+        _check_cancelled(cancel_event, "Compresión de PDF")
 
         with pymupdf.open(str(in_p)) as doc:
             if doc.is_encrypted:
@@ -300,10 +331,15 @@ class PDFToolkit:
         return out_p
 
     @staticmethod
-    def extract_images(input_path: str | Path, output_dir: Optional[str | Path] = None) -> List[Path]:
+    def extract_images(
+        input_path: str | Path,
+        output_dir: Optional[str | Path] = None,
+        cancel_event: Optional[threading.Event] = None,
+    ) -> List[Path]:
         """
         Extrae todas las imágenes incrustadas dentro del PDF a una carpeta.
         """
+        _require_pymupdf()
         in_p = Path(input_path).resolve()
         out_d = Path(output_dir).resolve() if output_dir else in_p.parent / f"{in_p.stem}_imagenes"
         out_d.mkdir(parents=True, exist_ok=True)
@@ -315,8 +351,10 @@ class PDFToolkit:
                     f"El archivo '{in_p.name}' está protegido con contraseña. Desbloquéalo primero."
                 )
             for page_idx, page in enumerate(doc):
+                _check_cancelled(cancel_event, "Extracción de imágenes")
                 image_list = page.get_images(full=True)
                 for img_idx, img in enumerate(image_list):
+                    _check_cancelled(cancel_event, "Extracción de imágenes")
                     xref = img[0]
                     base_image = doc.extract_image(xref)
                     image_bytes = base_image["image"]
@@ -341,11 +379,15 @@ class PDFToolkit:
 
     @staticmethod
     def rotate_pages(
-        input_path: str | Path, degrees: int = 90, output_path: Optional[str | Path] = None
+        input_path: str | Path,
+        degrees: int = 90,
+        output_path: Optional[str | Path] = None,
+        cancel_event: Optional[threading.Event] = None,
     ) -> Path:
         """
         Rota todas las páginas del PDF por los grados indicados (90, 180, 270).
         """
+        _require_pymupdf()
         if degrees % 90 != 0:
             raise ValueError("Los grados de rotación deben ser múltiplos de 90 (ej: 90, 180, 270).")
 
@@ -359,6 +401,7 @@ class PDFToolkit:
                     f"El archivo '{in_p.name}' está protegido con contraseña. Desbloquéalo primero."
                 )
             for page in doc:
+                _check_cancelled(cancel_event, "Rotación de PDF")
                 page.set_rotation((page.rotation + degrees) % 360)
             _safe_save_pdf(doc, out_p)
         return out_p
@@ -373,6 +416,7 @@ class PDFToolkit:
         """
         Protege un PDF con contraseña mediante cifrado AES-256.
         """
+        _require_pymupdf()
         in_p = Path(input_path).resolve()
         out_p = Path(output_path).resolve() if output_path else in_p.with_stem(f"{in_p.stem}_protegido")
         out_p.parent.mkdir(parents=True, exist_ok=True)
@@ -392,6 +436,7 @@ class PDFToolkit:
         """
         Elimina la contraseña de un PDF protegido si se proporciona la clave correcta.
         """
+        _require_pymupdf()
         in_p = Path(input_path).resolve()
         out_p = Path(output_path).resolve() if output_path else in_p.with_stem(f"{in_p.stem}_desbloqueado")
         out_p.parent.mkdir(parents=True, exist_ok=True)
@@ -413,10 +458,12 @@ class PDFToolkit:
         font_size: int = 38,
         rotate: int = 45,
         opacity: float = 0.25,
+        cancel_event: Optional[threading.Event] = None,
     ) -> Path:
         """
         Añade una marca de agua de texto en diagonal en todas las páginas del PDF.
         """
+        _require_pymupdf()
         in_p = Path(input_path).resolve()
         out_p = Path(output_path).resolve() if output_path else in_p.with_stem(f"{in_p.stem}_marca_agua")
         out_p.parent.mkdir(parents=True, exist_ok=True)
@@ -427,8 +474,8 @@ class PDFToolkit:
                     f"El archivo '{in_p.name}' está protegido con contraseña. Desbloquéalo primero."
                 )
             for page in doc:
+                _check_cancelled(cancel_event, "Marca de agua")
                 rect = page.rect
-                # Center-diagonal anchor point
                 p = pymupdf.Point(rect.width * 0.15, rect.height * 0.65)
                 page.insert_text(
                     p,
@@ -456,6 +503,7 @@ class PDFToolkit:
         - page_num: número de página (1-based, o -1 para la última página).
         - position: 'bottom-right', 'bottom-left', 'center'.
         """
+        _require_pymupdf()
         in_p = Path(input_path).resolve()
         sig_p = Path(signature_path).resolve()
         if not sig_p.exists():

@@ -34,11 +34,12 @@ def _render_thumbnail_cached(file_path_str: str, mtime_ns: int, max_size: int) -
                         return None
 
                 with Image.open(path) as img:
-                    img.thumbnail((max_size, max_size))
-                    if img.mode in ("RGBA", "P", "LA"):
-                        img = img.convert("RGB")
+                    work_img: Image.Image = img
+                    work_img.thumbnail((max_size, max_size))
+                    if work_img.mode in ("RGBA", "P", "LA"):
+                        work_img = work_img.convert("RGB")
                     buf = io.BytesIO()
-                    img.save(buf, format="JPEG", quality=75)
+                    work_img.save(buf, format="JPEG", quality=75)
                     b64 = base64.b64encode(buf.getvalue()).decode("ascii")
                     return f"data:image/jpeg;base64,{b64}"
             except Exception:

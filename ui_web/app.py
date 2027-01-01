@@ -54,6 +54,8 @@ def run_modern_gui(initial_file: Optional[str] = None, smoke_test: bool = False)
         min_size=(880, 580),
         background_color="#090D16",
     )
+    if window is None:
+        raise RuntimeError("No se pudo crear la ventana de DocForge.")
     api.set_window(window)
 
     def _dispatch_drop_js(raw_paths: List[str]) -> None:
@@ -90,7 +92,7 @@ def run_modern_gui(initial_file: Optional[str] = None, smoke_test: bool = False)
         if not loaded_event.wait(timeout=15):
             return
         try:
-            win.dom.document.events.drop += DOMEventHandler(
+            win.dom.document.events.drop += DOMEventHandler(  # type: ignore[arg-type]
                 _on_drop, prevent_default=True, stop_propagation=True
             )
         except Exception:
@@ -98,9 +100,9 @@ def run_modern_gui(initial_file: Optional[str] = None, smoke_test: bool = False)
 
     def _on_closed() -> None:
         try:
-            from core.bg_remover import BackgroundRemover
+            from core.workers import shutdown_all_workers
 
-            BackgroundRemover.shutdown_worker()
+            shutdown_all_workers()
         except Exception:
             pass
 
@@ -110,7 +112,7 @@ def run_modern_gui(initial_file: Optional[str] = None, smoke_test: bool = False)
     except Exception:
         pass
 
-    webview.start(_bind_dnd_background, window, http_server=True)
+    webview.start(_bind_dnd_background, window, http_server=True)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":
