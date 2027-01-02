@@ -1,112 +1,208 @@
+/*
+ * DocForge — Grafito Mate de Oficina (Tokens oficiales Dark & Light)
+ * 100% offline: sin Google Fonts ni CDN externos.
+ */
+
 :root,
 :root[data-theme="dark"] {
-  --surface: #111317;
-  --surface-container-lowest: #0c0e11;
-  --surface-container-low: #1a1c1f;
-  --surface-container: #1e2023;
-  --surface-container-high: #282a2d;
-  --surface-container-highest: #333538;
-  --surface-bright: #37393d;
+  color-scheme: dark;
+  accent-color: #2563EB;
 
-  --on-surface: #e2e2e6;
-  --on-surface-variant: #c1c6d6;
-  --outline: #8b909f;
-  --outline-variant: #414754;
+  /* Superficies neutras Grafito Mate Oscuro (cero tintes azules/morados) */
+  --surface-base: #161618;
+  --surface: #1C1C1E;
+  --surface-elevated: #242426;
+  --surface-hover: #2C2C2F;
+  --border: #323236;
+  --border-strong: #444449;
 
-  --primary: #acc7ff;
-  --primary-container: #498fff;
-  --on-primary: #002f68;
-  --on-primary-container: #00285b;
+  /* Tinta neutra */
+  --ink: #ECECEC;
+  --ink-muted: #A0A0A6;
+  --ink-subtle: #74747A;
 
-  --secondary: #aec7fb;
-  --secondary-container: #2e4673;
-  --tertiary: #ffb68b;
-  --tertiary-container: #e47014;
+  /* Acento cobalto y semánticos */
+  --accent: #2563EB;
+  --accent-hover: #1D4ED8;
+  --accent-text: #B4C5FF;
+  --accent-soft: #1E293B;
+  --on-accent: #FFFFFF;
 
-  --success: #4edea3;
-  --warning: #f59e0b;
-  --error: #ffb4ab;
-  --error-container: #93000a;
-  --on-error-container: #ffdad6;
+  --success: #34D399;
+  --success-bg: #064E3B;
+  --on-success-bg: #A7F3D0;
+  --warning: #F59E0B;
+  --warning-bg: rgba(245, 158, 11, 0.14);
+  --error: #FFB4AB;
+  --error-bg: #93000A;
+  --on-error-bg: #FFDAD6;
+  --error-solid: #DC2626;
+  --info: #60A5FA;
 
-  /* Compatibility aliases */
-  --bg-base: var(--surface);
-  --bg-sidebar: var(--surface-container-lowest);
-  --bg-card: var(--surface-container);
-  --bg-card-hover: var(--surface-container-high);
-  --bg-input: var(--surface-container-lowest);
-  --border: var(--outline-variant);
-  --text-main: var(--on-surface);
-  --text-muted: var(--on-surface-variant);
-  --accent: var(--primary-container);
-  --danger: #ef4444;
+  /* Icono de hoja de documento SVG (adaptativo por tema) */
+  --doc-sheet-bg: #2A2A2E;
+  --doc-sheet-fold: #38383E;
+  --doc-sheet-stroke: #444449;
+  --doc-sheet-line: #52525B;
 
-  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", "Consolas", monospace;
+  /* Barras de desplazamiento */
+  --scrollbar-thumb: #3C3C42;
+  --scrollbar-thumb-hover: #52525A;
+  --scrollbar-track: #161618;
 
-  --radius-sm: 2px;
-  --radius-md: 4px;
-  --radius-lg: 8px;
+  /* Tipografía 100% offline */
+  --font-display: "Red Hat Text", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Instrument Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Spline Sans Mono", "Cascadia Mono", "Consolas", monospace;
+
+  /* Dimensiones shell */
+  --sidebar-width: 232px;
+  --footer-height: 64px;
+  --content-max: 920px;
+
+  /* Radios sobrios de herramienta de oficina */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-full: 9999px;
+
+  /* Transiciones funcionales */
+  --ease-state: 120ms ease-out;
+  --ease-surface: 180ms cubic-bezier(0.2, 0, 0, 1);
+
+  /* Alias de compatibilidad para módulos existentes */
+  --surface-container-lowest: var(--surface-base);
+  --surface-container-low: var(--surface-base);
+  --surface-container: var(--surface-elevated);
+  --surface-container-high: var(--surface-hover);
+  --outline-variant: var(--border);
+  --outline: var(--border-strong);
+  --on-surface: var(--ink);
+  --on-surface-variant: var(--ink-muted);
+  --text-muted: var(--ink-muted);
+  --primary: var(--accent-text);
 }
 
 :root[data-theme="light"] {
-  --surface: #f8f9fb;
-  --surface-container-lowest: #ffffff;
-  --surface-container-low: #f2f4f6;
-  --surface-container: #eceef0;
-  --surface-container-high: #e6e8ea;
-  --surface-container-highest: #e0e3e5;
-  --surface-bright: #f8f9fb;
+  color-scheme: light;
+  accent-color: #2563EB;
 
-  --on-surface: #191c1e;
-  --on-surface-variant: #414754;
-  --outline: #727785;
-  --outline-variant: #c1c6d6;
+  /* Superficies neutras Grafito Mate Claro (papel técnico) */
+  --surface-base: #F2F2F4;
+  --surface: #F8F8FA;
+  --surface-elevated: #FFFFFF;
+  --surface-hover: #EAEAEF;
+  --border: #DFDFE4;
+  --border-strong: #C7C7CF;
 
-  --primary: #0059ba;
-  --primary-container: #0d71e6;
-  --on-primary: #ffffff;
-  --on-primary-container: #fefcff;
+  /* Tinta neutra */
+  --ink: #18181B;
+  --ink-muted: #5C5C64;
+  --ink-subtle: #808089;
 
-  --secondary: #465e8c;
-  --secondary-container: #b1c9fe;
-  --tertiary: #954500;
-  --tertiary-container: #bb5800;
+  /* Acento cobalto y semánticos */
+  --accent: #2563EB;
+  --accent-hover: #1D4ED8;
+  --accent-text: #1D4ED8;
+  --accent-soft: #EFF6FF;
+  --on-accent: #FFFFFF;
 
-  --success: #1a7f37;
-  --warning: #9a6700;
-  --error: #cf222e;
-  --error-container: #ffdad6;
-  --on-error-container: #93000a;
+  --success: #15803D;
+  --success-bg: #DCFCE7;
+  --on-success-bg: #14532D;
+  --warning: #B45309;
+  --warning-bg: rgba(180, 83, 9, 0.1);
+  --error: #BA1A1A;
+  --error-bg: #FFDAD6;
+  --on-error-bg: #93000A;
+  --error-solid: #BA1A1A;
+  --info: #1D4ED8;
 
-  --bg-base: var(--surface);
-  --bg-sidebar: var(--surface-container-lowest);
-  --bg-card: var(--surface-container);
-  --bg-card-hover: var(--surface-container-high);
-  --bg-input: var(--surface-container-lowest);
-  --border: var(--outline-variant);
-  --text-main: var(--on-surface);
-  --text-muted: var(--on-surface-variant);
-  --accent: var(--primary-container);
-  --danger: #cf222e;
+  /* Icono de hoja de documento SVG (adaptativo por tema) */
+  --doc-sheet-bg: #FFFFFF;
+  --doc-sheet-fold: #E4E4E9;
+  --doc-sheet-stroke: #C7C7CF;
+  --doc-sheet-line: #B4B4BE;
+
+  /* Barras de desplazamiento */
+  --scrollbar-thumb: #C4C4CC;
+  --scrollbar-thumb-hover: #9F9FA9;
+  --scrollbar-track: #F2F2F4;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html,
+body {
   margin: 0;
   padding: 0;
+  height: 100%;
+  background: var(--surface-base);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
 }
 
-body {
-  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  background: var(--surface);
-  color: var(--on-surface);
-  font-size: 14px;
-  line-height: 20px;
-  display: flex;
-  height: 100vh;
-  width: 100vw;
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+h1, h2, h3, h4, p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Scrollbar moderno estándar + respaldo WebKit para motores antiguos */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    border: 2px solid var(--scrollbar-track);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
   overflow: hidden;
-  user-select: none;
-  -webkit-font-smoothing: antialiased;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+[hidden] {
+  display: none !important;
 }

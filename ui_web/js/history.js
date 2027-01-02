@@ -1,7 +1,7 @@
-/** Panel lateral de historial de sesión construido de forma segura con DOM API. */
+/** Vista de historial de sesión (tabla limpia Grafito Mate con iconos SVG por formato). */
 
 import { api } from "./state.js";
-import { clearEl, createThemeIcon, el, showToast } from "./dom_utils.js";
+import { clearEl, createFormatIcon, createUiIcon, el, showToast } from "./dom_utils.js";
 
 let currentFilter = "all";
 let currentSearch = "";
@@ -19,6 +19,15 @@ function matchesFilter(item, filter) {
   return true;
 }
 
+function guessExtension(item) {
+  const name = String(item.name || item.path || "");
+  const dot = name.lastIndexOf(".");
+  if (dot >= 0 && dot < name.length - 1) {
+    return name.slice(dot + 1).toLowerCase();
+  }
+  return "txt";
+}
+
 export async function refreshHistoryUI() {
   const bridge = api();
   const listEl = document.getElementById("history-list");
@@ -29,7 +38,7 @@ export async function refreshHistoryUI() {
   const items = await bridge.get_history();
   if (badgeEl) {
     badgeEl.textContent = String(items.length);
-    badgeEl.style.display = items.length > 0 ? "inline-block" : "none";
+    badgeEl.style.display = items.length > 0 ? "inline" : "none";
   }
 
   const filtered = items.filter((item) => {
@@ -40,15 +49,17 @@ export async function refreshHistoryUI() {
   });
 
   if (countEl) {
-    countEl.textContent = `${filtered.length} de ${items.length} registros en sesión local`;
+    countEl.textContent = `${filtered.length} de ${items.length} registros`;
   }
 
   clearEl(listEl);
   if (filtered.length === 0) {
     listEl.appendChild(
       el("div", {
-        text: items.length === 0 ? "Aún no has procesado ningún archivo en esta sesión." : "No hay coincidencias con el filtro actual.",
-        style: "text-align: center; color: var(--text-muted); padding: 30px 10px; font-size: 13px;",
+        className: "history-empty",
+        text: items.length === 0
+          ? "Aún no has procesado ningún archivo en esta sesión."
+          : "No hay coincidencias con el filtro actual.",
       })
     );
     return;
@@ -56,22 +67,37 @@ export async function refreshHistoryUI() {
 
   const tbody = el("tbody");
   for (const item of filtered) {
+    const ext = guessExtension(item);
     tbody.appendChild(
       el("tr", {}, [
-        el("td", { text: item.timestamp || "--", style: "font-family: Consolas, monospace; font-size: 11.5px; color: var(--on-surface-variant); white-space: nowrap;" }),
+        el("td", {
+          text: item.timestamp || "--",
+          className: "mono-text",
+          style: "color: var(--ink-muted); white-space: nowrap;",
+        }),
         el("td", {}, [el("span", { className: "mono-badge", text: item.type || "PROCESO" })]),
         el("td", {}, [
-          el("div", { text: item.name || "Archivo", style: "font-weight: 600; color: var(--on-surface);" }),
-          el("div", { text: item.path || "", style: "font-size: 11px; color: var(--on-surface-variant); word-break: break-all;" }),
-        ]),
-        el("td", {}, [
-          el("span", { style: "display: inline-flex; align-items: center; gap: 6px; color: var(--success); font-weight: 600; font-size: 11.5px;" }, [
-            createThemeIcon("completado", "theme-icon-sm", "Completado"),
-            "OK",
+          el("div", { className: "inline-row", style: "gap: 10px;" }, [
+            createFormatIcon(ext, "fmt-svg-sm", ext.toUpperCase()),
+            el("div", { style: "min-width: 0;" }, [
+              el("div", { text: item.name || "Archivo", style: "font-weight: 600; color: var(--ink);" }),
+              el("div", {
+                text: item.path || "",
+                className: "mono-text",
+                style: "font-size: 11px; color: var(--ink-muted); word-break: break-all;",
+              }),
+            ]),
           ]),
         ]),
         el("td", {}, [
-          el("div", { style: "display: flex; gap: 6px; flex-wrap: nowrap;" }, [
+          el(
+            "span",
+            { style: "display: inline-flex; align-items: center; gap: 5px; color: var(--success); font-weight: 500; font-size: 12px;" },
+            [createUiIcon("success", "ui-svg-sm"), "OK"]
+          ),
+        ]),
+        el("td", {}, [
+          el("div", { className: "inline-row", style: "gap: 6px; flex-wrap: nowrap;" }, [
             el("button", {
               type: "button",
               className: "btn-secondary",
@@ -101,7 +127,7 @@ export async function refreshHistoryUI() {
       el("tr", {}, [
         el("th", { text: "FECHA / HORA" }),
         el("th", { text: "OPERACIÓN" }),
-        el("th", { text: "RESULTADO / RUTA" }),
+        el("th", { text: "ARCHIVO / RUTA" }),
         el("th", { text: "ESTADO" }),
         el("th", { text: "ACCIONES" }),
       ]),

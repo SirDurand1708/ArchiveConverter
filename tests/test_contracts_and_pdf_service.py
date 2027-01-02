@@ -11,6 +11,7 @@ from PIL import Image
 
 from core.image_converter import ImageConverter
 from core.services.history_service import HistoryService
+from core.updater import APP_VERSION
 from ui_web.api import DesktopAPI
 
 
@@ -262,7 +263,7 @@ class TestContractsAndPDFService(unittest.TestCase):
         # convert_file real y error de formato
         conv_ok = self.api.convert_file(str(src_img), "jpg")
         self.assertEqual(conv_ok["status"], "ok")
-        self.assertEqual(self.api.get_app_info()["version"], "1.5.0")
+        self.assertEqual(self.api.get_app_info()["version"], APP_VERSION)
         self.assertEqual(self.api.cancel_current_task()["status"], "noop")
 
 

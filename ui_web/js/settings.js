@@ -1,11 +1,20 @@
-/** Vista de Ajustes: ruta destino predeterminada, subcarpetas por formato, tema y diagnóstico. */
+/** Vista de Ajustes: ruta destino predeterminada, subcarpetas por formato, tema Grafito Mate y diagnóstico. */
 
 import { api, state } from "./state.js";
-import { showToast } from "./dom_utils.js";
+import { BRAND_SVGS } from "./svg_catalog.js";
+import { clearEl, createSvgFromStatic, showToast } from "./dom_utils.js";
 
 export function resolveEffectiveTheme(theme) {
   if (theme === "light" || theme === "dark") return theme;
   return window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+}
+
+function renderBrandLogo(effective) {
+  const slot = document.getElementById("brand-logo-slot");
+  if (!slot) return;
+  clearEl(slot);
+  const svgMarkup = effective === "light" ? BRAND_SVGS.logo_light : BRAND_SVGS.logo_dark;
+  slot.appendChild(createSvgFromStatic(svgMarkup));
 }
 
 export function applyTheme(theme) {
@@ -14,18 +23,8 @@ export function applyTheme(theme) {
   state.settings.theme = normalized;
   document.documentElement.dataset.theme = effective;
 
-  for (const img of document.querySelectorAll("img[data-theme-logo]")) {
-    img.src = `assets/logo/docforge_logo_${effective}.png`;
-  }
-  for (const img of document.querySelectorAll("img[data-theme-icon]")) {
-    const name = img.dataset.themeIcon;
-    const file = /\.(png|svg)$/i.test(name) ? name : `${name}.png`;
-    img.src = `assets/icons/${effective}/${file}`;
-  }
+  renderBrandLogo(effective);
 
-  for (const card of document.querySelectorAll(".theme-card[data-theme-choice]")) {
-    card.classList.toggle("active", card.dataset.themeChoice === normalized);
-  }
   const themeSel = document.getElementById("settings-theme-select");
   if (themeSel) themeSel.value = normalized;
 }
@@ -42,13 +41,29 @@ export async function refreshOutputPreview() {
   const toolsEl = document.getElementById("preview-path-pdftools");
 
   if (baseEl) baseEl.textContent = preview.base_dir;
-  if (convDestEl) convDestEl.textContent = preview.base_dir;
+  if (convDestEl) {
+    convDestEl.dataset.baseDir = preview.base_dir;
+    convDestEl.textContent = preview.base_dir;
+  }
   if (convFreeEl) {
     convFreeEl.textContent = preview.free_gb != null ? `${preview.free_gb} GB libres` : "";
   }
-  if (pdfEl) pdfEl.textContent = `Conversiones PDF: ${preview.sample_pdf}`;
-  if (pngEl) pngEl.textContent = `Conversiones PNG: ${preview.sample_png}`;
-  if (toolsEl) toolsEl.textContent = `Herramientas PDF: ${preview.pdf_tools}`;
+  if (pdfEl) pdfEl.textContent = preview.sample_pdf;
+  if (pngEl) pngEl.textContent = preview.sample_png;
+  if (toolsEl) toolsEl.textContent = preview.pdf_tools;
+}
+
+export function updateFooterDestination(folderSuffix = "") {
+  const destEl = document.getElementById("conv-dest-path");
+  if (!destEl) return;
+  const base = destEl.dataset.baseDir || "Documentos\\DocForge";
+  const org = state.settings.organize_by_format !== false;
+  if (folderSuffix && org) {
+    const cleanBase = base.replace(/[\\/]+$/, "");
+    destEl.textContent = `${cleanBase}\\${folderSuffix}`;
+  } else {
+    destEl.textContent = base;
+  }
 }
 
 export async function loadSettingsView() {
@@ -109,9 +124,9 @@ export async function loadSettingsView() {
     const info = await bridge.get_app_info();
     if (info && info.version) {
       const verEl = document.getElementById("sidebar-version-label");
-      if (verEl) verEl.textContent = `v${info.version} Offline`;
+      if (verEl) verEl.textContent = `Offline · v${info.version}`;
       const aboutVerEl = document.getElementById("about-version-label");
-      if (aboutVerEl) aboutVerEl.textContent = `DocForge v${info.version} • Suite Local de Documentos`;
+      if (aboutVerEl) aboutVerEl.textContent = `v${info.version} · Licencia MIT`;
     }
   }
 
@@ -145,14 +160,11 @@ export function initSettingsListeners() {
     });
   }
 
-  for (const card of document.querySelectorAll(".theme-card[data-theme-choice]")) {
-    card.addEventListener("click", async () => {
-      const next = card.dataset.themeChoice;
-      applyTheme(next);
-      const bridge = api();
-      if (bridge) {
-        state.settings = await bridge.save_settings({ theme: next });
-      }
+  const openCheck = document.getElementById("conv-open-folder-check");
+  const batchOpenCheck = document.getElementById("conv-batch-open-folder-check");
+  if (openCheck && batchOpenCheck) {
+    openCheck.addEventListener("change", () => {
+      batchOpenCheck.checked = openCheck.checked;
     });
   }
 
@@ -185,7 +197,7 @@ export function initSettingsListeners() {
       if (!bridge) return;
       state.settings = await bridge.save_settings({ organize_by_format: orgCheck.checked });
       await refreshOutputPreview();
-      showToast("Preferencia de organización guardada.", "success");
+      showToast("Preferencia guardada.", "success");
     });
   }
 
@@ -224,7 +236,7 @@ export function initSettingsListeners() {
     };
     state.settings = await bridge.save_settings(payload);
     await loadSettingsView();
-    showToast("Configuración guardada correctamente.", "success");
+    showToast("Configuración guardada.", "success");
   });
 
   document.getElementById("settings-reset-all-btn")?.addEventListener("click", async () => {
@@ -242,7 +254,7 @@ export function initSettingsListeners() {
       language: "es",
     });
     await loadSettingsView();
-    showToast("Valores restablecidos a predeterminados.", "info");
+    showToast("Valores restablecidos.", "info");
   });
 
   if (updateBtn) {
@@ -253,7 +265,7 @@ export function initSettingsListeners() {
       const ratio = Math.max(0, Math.min(100, Number(percent) || 0)) / 100;
       if (fill) fill.style.transform = `scaleX(${ratio})`;
       if (pct) pct.textContent = `${Math.round(ratio * 100)}%`;
-      if (ptext) ptext.textContent = `Descargando paquete (${Math.round(ratio * 100)}%)...`;
+      if (ptext) ptext.textContent = `Descargando (${Math.round(ratio * 100)}%)...`;
     };
 
     updateBtn.addEventListener("click", async () => {
@@ -266,15 +278,16 @@ export function initSettingsListeners() {
           showToast(`Nueva versión disponible: v${res.version}`, "info", 5000);
           return;
         }
-        document.getElementById("upd-modal-title").textContent = "Actualización Disponible";
-        document.getElementById("upd-modal-badge").textContent = "VERIFICACIÓN SHA-256";
-        document.getElementById("upd-curr-ver").textContent = `v${res.current_version || "1.4.0"}`;
+        document.getElementById("upd-modal-title").textContent = "Actualización disponible";
+        document.getElementById("upd-modal-badge").textContent = "SHA-256";
+        document.getElementById("upd-curr-ver").textContent = `v${res.current_version || "1.6.0"}`;
         document.getElementById("upd-new-ver").textContent = `v${res.version}`;
-        document.getElementById("upd-notes").textContent = res.release_notes || res.notes || "Mejoras de rendimiento, estabilidad y correcciones locales.";
+        document.getElementById("upd-notes").textContent =
+          res.release_notes || res.notes || "Mejoras de rendimiento, estabilidad y correcciones.";
         document.getElementById("upd-progress-wrap").style.display = "none";
         document.getElementById("upd-later-btn").textContent = "Más tarde";
         const actionBtn = document.getElementById("upd-action-btn");
-        actionBtn.textContent = "Descargar y Actualizar";
+        actionBtn.textContent = "Descargar y actualizar";
         actionBtn.disabled = false;
         actionBtn.onclick = async () => {
           actionBtn.disabled = true;
@@ -283,20 +296,24 @@ export function initSettingsListeners() {
           const pct = document.getElementById("upd-progress-pct");
           const ptext = document.getElementById("upd-progress-text");
           wrap.style.display = "block";
-          fill.style.transform = "scaleX(0.65)";
-          pct.textContent = "65%";
-          ptext.textContent = "Descargando y verificando firma SHA-256...";
-          const dl = await bridge.download_and_install_update(res.download_url, res.asset_name || null, res.sha256sums_url || null);
+          fill.style.transform = "scaleX(0.3)";
+          pct.textContent = "30%";
+          ptext.textContent = "Descargando y verificando SHA-256...";
+          const dl = await bridge.download_and_install_update(
+            res.download_url,
+            res.asset_name || null,
+            res.sha256sums_url || null
+          );
           if (dl && dl.status === "ok") {
             fill.style.transform = "scaleX(1)";
             pct.textContent = "100%";
-            ptext.textContent = "Descarga completada • Verificado 100%";
-            document.getElementById("upd-modal-title").textContent = "Actualización Lista para Reiniciar";
-            document.getElementById("upd-later-btn").textContent = "Reiniciar más tarde";
-            actionBtn.textContent = "Reiniciar y Aplicar";
+            ptext.textContent = "Descarga verificada";
+            document.getElementById("upd-modal-title").textContent = "Lista para reiniciar";
+            document.getElementById("upd-later-btn").textContent = "Más tarde";
+            actionBtn.textContent = "Reiniciar y aplicar";
             actionBtn.disabled = false;
             actionBtn.onclick = () => {
-              modal.style.display = "none";
+              if (typeof modal.close === "function") modal.close();
               showToast("Aplicando actualización...", "info");
             };
           } else {
@@ -304,9 +321,9 @@ export function initSettingsListeners() {
             showToast((dl && dl.message) || "Error al descargar la actualización.", "error");
           }
         };
-        modal.style.display = "flex";
+        if (typeof modal.showModal === "function") modal.showModal();
       } else {
-        showToast(`Ya tienes la última versión (v${(res && res.current_version) || "1.4.0"}).`, "success");
+        showToast(`Ya tienes la última versión (v${(res && res.current_version) || "1.6.0"}).`, "success");
       }
     });
   }

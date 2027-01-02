@@ -1,9 +1,10 @@
-/** Módulo de las 9 Herramientas PDF: navegación por iconos, salida en pdf-tools\ y tarjetas unificadas. */
+/** Módulo de las 9 Herramientas PDF (Grafito Mate de Oficina, iconos SVG y cancelación en vivo). */
 
 import { api, state } from "./state.js";
-import { clearEl, createThemeIcon, el, showToast } from "./dom_utils.js";
+import { clearEl, createFormatIcon, createPdfToolIcon, createUiIcon, el, showToast } from "./dom_utils.js";
 import { PDF_TOOLS_META } from "./icons.js";
 import { refreshHistoryUI } from "./history.js";
+import { updateFooterDestination } from "./settings.js";
 
 const SINGLE_TOOLS = ["split", "compress", "extract", "rotate", "watermark", "sign", "security", "ocr"];
 
@@ -15,7 +16,11 @@ export function showPdfHub() {
   const titleEl = document.getElementById("topbar-title");
   const badgeEl = document.getElementById("topbar-badge");
   if (titleEl) titleEl.textContent = "Herramientas PDF";
-  if (badgeEl) badgeEl.textContent = "MÓDULO PDF LOCAL";
+  if (badgeEl) {
+    badgeEl.textContent = "";
+    badgeEl.style.display = "none";
+  }
+  updateFooterDestination("pdf-tools");
 }
 
 export function openPdfWorkspace(toolName = "merge") {
@@ -27,8 +32,12 @@ export function openPdfWorkspace(toolName = "merge") {
   const meta = PDF_TOOLS_META[toolName] || PDF_TOOLS_META.merge;
   const titleEl = document.getElementById("topbar-title");
   const badgeEl = document.getElementById("topbar-badge");
-  if (titleEl) titleEl.textContent = `Herramientas PDF / ${meta.label}`;
-  if (badgeEl) badgeEl.textContent = meta.badge || "LOCAL";
+  if (titleEl) titleEl.textContent = meta.label;
+  if (badgeEl) {
+    badgeEl.textContent = meta.badge || "PDF";
+    badgeEl.style.display = "inline-flex";
+  }
+  updateFooterDestination("pdf-tools");
 }
 
 function renderPdfHub() {
@@ -37,8 +46,9 @@ function renderPdfHub() {
   clearEl(grid);
 
   for (const [toolKey, meta] of Object.entries(PDF_TOOLS_META)) {
-    const iconWrap = el("div", { className: "pdf-hub-icon" });
-    iconWrap.appendChild(createThemeIcon(meta.icon || "unir_pdf", "pdf-hub-png", meta.label));
+    const iconWrap = el("div", { className: "pdf-hub-icon" }, [
+      createPdfToolIcon(meta.icon || toolKey, "pdf-tool-svg", meta.label),
+    ]);
 
     const card = el(
       "button",
@@ -51,7 +61,7 @@ function renderPdfHub() {
       [
         el("div", { className: "pdf-hub-card-top" }, [
           iconWrap,
-          el("span", { className: "mono-badge", text: meta.badge || "LOCAL" }),
+          el("span", { className: "mono-badge", text: meta.badge || "PDF" }),
         ]),
         el("h3", { text: meta.label }),
         el("p", { text: meta.desc }),
@@ -61,47 +71,16 @@ function renderPdfHub() {
   }
 }
 
-function renderToolNav() {
-  const nav = document.getElementById("pdf-tools-nav");
-  if (!nav) return;
-  clearEl(nav);
-
-  for (const [toolKey, meta] of Object.entries(PDF_TOOLS_META)) {
-    const btn = el("button", {
-      type: "button",
-      className: `icon-btn${toolKey === state.activePdfTool ? " active" : ""}`,
-      "aria-label": meta.label,
-      dataset: { tooltip: meta.label, tool: toolKey },
-      onclick: (event) => switchTool(event, toolKey),
-    });
-    btn.appendChild(createThemeIcon(meta.icon || "unir_pdf", "pdf-nav-png", meta.label));
-    nav.appendChild(btn);
-  }
-  updateActiveToolHeader();
-}
-
-function updateActiveToolHeader() {
-  const meta = PDF_TOOLS_META[state.activePdfTool] || PDF_TOOLS_META.merge;
-  const titleEl = document.getElementById("pdf-active-tool-title");
-  const descEl = document.getElementById("pdf-active-tool-desc");
-  if (titleEl) titleEl.textContent = meta.label;
-  if (descEl) descEl.textContent = meta.desc;
-}
-
 export function switchTool(event, toolName) {
   if (event) event.preventDefault();
   state.activePdfTool = toolName;
-  const nav = document.getElementById("pdf-tools-nav");
-  if (nav) {
-    for (const btn of nav.querySelectorAll(".icon-btn")) {
-      btn.classList.toggle("active", btn.dataset.tool === toolName);
-    }
-  }
   for (const panel of document.querySelectorAll(".tool-panel")) {
-    panel.classList.toggle("active", panel.id === `tool-panel-${toolName}`);
-    panel.style.display = panel.id === `tool-panel-${toolName}` ? "flex" : "none";
+    const active = panel.id === `tool-panel-${toolName}`;
+    panel.classList.toggle("active", active);
+    panel.style.display = active ? "flex" : "none";
   }
-  updateActiveToolHeader();
+  const banner = document.getElementById("pdf-status-banner");
+  if (banner) banner.className = "status-banner";
 }
 
 function renderMergeList() {
@@ -123,7 +102,7 @@ function renderMergeList() {
   const totalInfo = document.getElementById("merge-total-info");
   if (totalInfo) {
     const pages = state.mergeFiles.reduce((acc, f) => acc + (f.pages || 0), 0);
-    totalInfo.textContent = `${state.mergeFiles.length} archivos${pages ? ` • ${pages} págs` : ""}`;
+    totalInfo.textContent = `${state.mergeFiles.length} archivos${pages ? ` · ${pages} págs.` : ""}`;
   }
 
   clearEl(listEl);
@@ -131,17 +110,18 @@ function renderMergeList() {
     const row = el("div", { className: "batch-row" }, [
       el("div", { className: "batch-row-left" }, [
         el("span", { className: "pdf-queue-num", text: `${idx + 1}` }),
-        el("span", { className: "file-badge", text: "PDF" }),
+        createFormatIcon("pdf", "fmt-svg-sm"),
         el("div", { style: "min-width: 0;" }, [
-          el("div", { className: "file-name", text: f.name }),
-          el("div", { className: "file-size", text: `${f.size}${f.pages ? ` • ${f.pages} págs` : ""}` }),
+          el("div", { className: "file-name", style: "font-size: 13px;", text: f.name }),
+          el("div", { className: "file-meta-mono", text: `${f.size}${f.pages ? ` · ${f.pages} págs.` : ""}` }),
         ]),
       ]),
-      el("div", { style: "display: flex; gap: 6px;" }, [
+      el("div", { className: "inline-row", style: "gap: 4px;" }, [
         el("button", {
           type: "button",
           className: "btn-secondary",
           text: "↑",
+          "aria-label": "Subir",
           disabled: idx === 0 ? "disabled" : null,
           onclick: () => {
             if (idx > 0) {
@@ -156,6 +136,7 @@ function renderMergeList() {
           type: "button",
           className: "btn-secondary",
           text: "↓",
+          "aria-label": "Bajar",
           disabled: idx === state.mergeFiles.length - 1 ? "disabled" : null,
           onclick: () => {
             if (idx < state.mergeFiles.length - 1) {
@@ -168,13 +149,13 @@ function renderMergeList() {
         }),
         el("button", {
           type: "button",
-          className: "btn-secondary btn-danger-pill",
-          text: "✕",
+          className: "btn-icon-quiet",
+          "aria-label": `Quitar ${f.name}`,
           onclick: () => {
             state.mergeFiles.splice(idx, 1);
             renderMergeList();
           },
-        }),
+        }, [createUiIcon("remove", "ui-svg-sm")]),
       ]),
     ]);
     listEl.appendChild(row);
@@ -221,7 +202,7 @@ function setSingleToolFile(tool, info) {
   dropEl.style.display = "none";
   cardEl.style.display = "grid";
   if (nameEl) nameEl.textContent = info.name;
-  if (metaEl) metaEl.textContent = `${info.size}${info.pages ? ` • ${info.pages} páginas` : ""}`;
+  if (metaEl) metaEl.textContent = `${info.size}${info.pages ? ` · ${info.pages} páginas` : ""}`;
   if (tool === "split") loadPdfPageThumbnails("split-pages-grid", info.path);
   if (tool === "rotate") {
     const deg = parseInt(document.getElementById("rotate-angle-select")?.value || "90", 10);
@@ -244,7 +225,7 @@ export async function handleDroppedPdfPaths(rawPaths) {
   const expanded = await bridge.expand_dropped_paths(rawPaths);
   const pdfPaths = expanded.filter((p) => p.toLowerCase().endsWith(".pdf"));
   if (pdfPaths.length === 0) {
-    showToast("Por favor, selecciona archivos PDF válidos.", "warning");
+    showToast("Selecciona archivos PDF válidos.", "warning");
     return;
   }
   const details = await bridge.load_files_from_paths(pdfPaths);
@@ -261,17 +242,27 @@ export async function handleDroppedPdfPaths(rawPaths) {
   }
 }
 
-async function runToolResult(promise, bannerId) {
+async function runToolResult(promise, bannerId, labelText = "Procesando documento...") {
   const bridge = api();
   const banner = document.getElementById(bannerId);
+  const runningBar = document.getElementById("pdf-running-bar");
+  const runningLabel = document.getElementById("pdf-running-label");
   if (!banner) return;
   clearEl(banner);
   banner.className = "status-banner";
+  if (runningLabel) runningLabel.textContent = labelText;
+  if (runningBar) runningBar.classList.add("active");
 
-  const res = await promise;
+  let res;
+  try {
+    res = await promise;
+  } finally {
+    if (runningBar) runningBar.classList.remove("active");
+  }
+
   if (res && res.status === "ok") {
     banner.className = "status-banner success";
-    banner.appendChild(createThemeIcon("completado", "theme-icon-sm", "Completado"));
+    banner.appendChild(createUiIcon("success", "ui-svg-sm"));
     banner.appendChild(el("span", { text: `Guardado en: ${res.output_path}` }));
     if (bridge) {
       banner.appendChild(
@@ -282,26 +273,30 @@ async function runToolResult(promise, bannerId) {
           onclick: () => bridge.open_folder(res.output_path),
         })
       );
+      if (document.getElementById("conv-open-folder-check")?.checked) {
+        bridge.open_folder(res.output_path);
+      }
     }
     showToast("Operación PDF completada.", "success");
     refreshHistoryUI();
   } else {
     const errMsg = (res && res.message) || "Error en herramienta PDF.";
+    const errCode = (res && res.error_code) || "ERR_PDF_TOOLKIT";
     banner.className = "status-banner error";
-    banner.appendChild(createThemeIcon("error", "theme-icon-sm", "Error"));
+    banner.appendChild(createUiIcon("error", "ui-svg-sm"));
     banner.appendChild(el("span", { text: errMsg }));
     banner.appendChild(
       el("button", {
         type: "button",
         className: "btn-secondary",
-        text: "Ver detalle técnico",
+        text: "Ver detalle",
         onclick: () =>
           window.dispatchEvent(
             new CustomEvent("docforge:show-error", {
               detail: {
-                code: "ERR_PDF_TOOLKIT",
+                code: errCode,
                 file: state.activePdfTool.toUpperCase(),
-                engine: "PyMuPDF / QPDF Local Engine",
+                engine: "PyMuPDF Local Engine",
                 path: state.pdfToolFiles[state.activePdfTool]?.path || "--",
                 trace: errMsg,
               },
@@ -314,11 +309,18 @@ async function runToolResult(promise, bannerId) {
 
 export function initPdfTools() {
   renderPdfHub();
-  renderToolNav();
   switchTool(null, "merge");
   showPdfHub();
 
   document.getElementById("pdf-back-hub-btn")?.addEventListener("click", showPdfHub);
+  document.getElementById("pdf-cancel-btn")?.addEventListener("click", async () => {
+    const bridge = api();
+    if (bridge) {
+      await bridge.cancel_current_task();
+      showToast("Cancelando operación PDF...", "warning");
+    }
+  });
+
   document.getElementById("pdf-quick-dropzone")?.addEventListener("click", async () => {
     const bridge = api();
     if (!bridge) return;
@@ -334,7 +336,6 @@ export function initPdfTools() {
     }
   });
 
-  // Merge listeners
   document.getElementById("merge-dropzone").addEventListener("click", async () => {
     const bridge = api();
     if (!bridge) return;
@@ -360,10 +361,9 @@ export function initPdfTools() {
   document.getElementById("merge-run-btn").addEventListener("click", () => {
     const bridge = api();
     if (!bridge) return;
-    runToolResult(bridge.pdf_merge(state.mergeFiles.map((f) => f.path)), "pdf-status-banner");
+    runToolResult(bridge.pdf_merge(state.mergeFiles.map((f) => f.path)), "pdf-status-banner", "Uniendo PDFs...");
   });
 
-  // Single PDF tools setup
   for (const tool of SINGLE_TOOLS) {
     const dropEl = document.getElementById(`${tool}-dropzone`);
     const changeBtn = document.getElementById(`${tool}-change-btn`);
@@ -379,7 +379,6 @@ export function initPdfTools() {
     if (clearBtn) clearBtn.addEventListener("click", () => setSingleToolFile(tool, null));
   }
 
-  // Compress level cards -> select sync
   for (const card of document.querySelectorAll("#compress-level-cards .pdf-choice-card")) {
     card.addEventListener("click", () => {
       const mode = card.dataset.compressMode;
@@ -392,15 +391,14 @@ export function initPdfTools() {
       if (box) {
         box.textContent =
           mode === "balanced"
-            ? "Modo equilibrado · Sin pérdida visible"
+            ? "Equilibrado · Sin pérdida visible"
             : mode === "aggressive_150"
-              ? "150 DPI · Ahorro estimado ~45%"
-              : "96 DPI · Máxima compresión";
+              ? "150 DPI · Ahorro medio"
+              : "96 DPI · Máximo ahorro";
       }
     });
   }
 
-  // Rotate angle live thumbnail preview
   document.getElementById("rotate-angle-select")?.addEventListener("change", (e) => {
     const deg = parseInt(e.target.value, 10) || 0;
     for (const img of document.querySelectorAll("#rotate-pages-grid img")) {
@@ -408,7 +406,6 @@ export function initPdfTools() {
     }
   });
 
-  // Watermark live A4 preview
   const syncWmPreview = () => {
     const txt = document.getElementById("watermark-text-input")?.value || "CONFIDENCIAL";
     const op = (parseInt(document.getElementById("watermark-opacity-slider")?.value || "35", 10) / 100).toFixed(2);
@@ -424,7 +421,6 @@ export function initPdfTools() {
   document.getElementById("watermark-opacity-slider")?.addEventListener("input", syncWmPreview);
   document.getElementById("watermark-rot-slider")?.addEventListener("input", syncWmPreview);
 
-  // Sign position cards -> select sync
   for (const card of document.querySelectorAll("#sign-pos-cards .pdf-choice-card")) {
     card.addEventListener("click", () => {
       const pos = card.dataset.signPos;
@@ -436,16 +432,15 @@ export function initPdfTools() {
     });
   }
 
-  // Security password eye toggle
   document.getElementById("security-toggle-eye")?.addEventListener("click", (e) => {
     const inp = document.getElementById("security-password-input");
     if (!inp) return;
     const isPwd = inp.type === "password";
     inp.type = isPwd ? "text" : "password";
-    e.currentTarget.textContent = isPwd ? "Ocultar" : "Ver";
+    const span = e.currentTarget.querySelector("span:last-child");
+    if (span) span.textContent = isPwd ? "Ocultar" : "Ver";
   });
 
-  // OCR format cards -> select sync
   for (const card of document.querySelectorAll("#ocr-format-cards .pdf-choice-card")) {
     card.addEventListener("click", () => {
       const fmt = card.dataset.ocrFmt;
@@ -457,7 +452,6 @@ export function initPdfTools() {
     });
   }
 
-  // Tool actions
   const splitModeEl = document.getElementById("split-mode-select");
   const splitRangeBox = document.getElementById("split-range-box");
   if (splitModeEl && splitRangeBox) {
@@ -473,27 +467,27 @@ export function initPdfTools() {
     if (!f) return;
     const mode = document.getElementById("split-mode-select").value;
     const range = document.getElementById("split-range-input").value;
-    runToolResult(api().pdf_split(f.path, mode, range), "pdf-status-banner");
+    runToolResult(api().pdf_split(f.path, mode, range), "pdf-status-banner", "Dividiendo PDF...");
   });
 
   document.getElementById("compress-run-btn").addEventListener("click", () => {
     const f = state.pdfToolFiles.compress;
     if (!f) return;
     const mode = document.getElementById("compress-mode-select").value;
-    runToolResult(api().pdf_compress(f.path, mode), "pdf-status-banner");
+    runToolResult(api().pdf_compress(f.path, mode), "pdf-status-banner", "Comprimiendo PDF...");
   });
 
   document.getElementById("extract-run-btn").addEventListener("click", () => {
     const f = state.pdfToolFiles.extract;
     if (!f) return;
-    runToolResult(api().pdf_extract_images(f.path), "pdf-status-banner");
+    runToolResult(api().pdf_extract_images(f.path), "pdf-status-banner", "Extrayendo imágenes...");
   });
 
   document.getElementById("rotate-run-btn").addEventListener("click", () => {
     const f = state.pdfToolFiles.rotate;
     if (!f) return;
     const deg = parseInt(document.getElementById("rotate-angle-select").value, 10);
-    runToolResult(api().pdf_rotate(f.path, deg), "pdf-status-banner");
+    runToolResult(api().pdf_rotate(f.path, deg), "pdf-status-banner", "Rotando páginas...");
   });
 
   document.getElementById("watermark-run-btn").addEventListener("click", () => {
@@ -503,7 +497,7 @@ export function initPdfTools() {
       showToast("Ingresa el texto de marca de agua.", "warning");
       return;
     }
-    runToolResult(api().pdf_watermark(f.path, txt), "pdf-status-banner");
+    runToolResult(api().pdf_watermark(f.path, txt), "pdf-status-banner", "Aplicando marca de agua...");
   });
 
   document.getElementById("sign-pick-img-btn").addEventListener("click", async () => {
@@ -528,7 +522,7 @@ export function initPdfTools() {
       return;
     }
     const pos = document.getElementById("sign-pos-select").value;
-    runToolResult(api().pdf_sign(f.path, state.signImageFile.path, -1, pos), "pdf-status-banner");
+    runToolResult(api().pdf_sign(f.path, state.signImageFile.path, -1, pos), "pdf-status-banner", "Firmando PDF...");
   });
 
   document.getElementById("security-protect-btn").addEventListener("click", () => {
@@ -538,7 +532,7 @@ export function initPdfTools() {
       showToast("Ingresa una contraseña.", "warning");
       return;
     }
-    runToolResult(api().pdf_protect(f.path, pwd), "pdf-status-banner");
+    runToolResult(api().pdf_protect(f.path, pwd), "pdf-status-banner", "Protegiendo PDF...");
   });
 
   document.getElementById("security-unlock-btn").addEventListener("click", () => {
@@ -548,13 +542,13 @@ export function initPdfTools() {
       showToast("Ingresa la contraseña actual.", "warning");
       return;
     }
-    runToolResult(api().pdf_unlock(f.path, pwd), "pdf-status-banner");
+    runToolResult(api().pdf_unlock(f.path, pwd), "pdf-status-banner", "Desbloqueando PDF...");
   });
 
   document.getElementById("ocr-run-btn").addEventListener("click", () => {
     const f = state.pdfToolFiles.ocr;
     if (!f) return;
     const fmt = document.getElementById("ocr-format-select").value;
-    runToolResult(api().pdf_ocr(f.path, fmt), "pdf-status-banner");
+    runToolResult(api().pdf_ocr(f.path, fmt), "pdf-status-banner", `Ejecutando OCR (${fmt.toUpperCase()})...`);
   });
 }

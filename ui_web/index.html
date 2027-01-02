@@ -3,149 +3,237 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DocForge - Suite Local de Documentos</title>
+  <meta name="color-scheme" content="dark light">
+  <title>DocForge</title>
   <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/layout.css">
   <link rel="stylesheet" href="styles/components.css">
   <link rel="stylesheet" href="styles/animations.css">
 </head>
 <body>
-  <div id="toast-container" class="toast-container"></div>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <div class="app-shell">
-    <!-- SideNavBar (220px Calibrated Slate) -->
+    <!-- Barra lateral fija (232px) -->
     <aside class="sidebar">
       <div class="sidebar-top">
         <div class="brand-block">
-          <div class="brand">
-            <img src="assets/logo/docforge_logo_dark.png" data-theme-logo="true" alt="DocForge" class="brand-logo-img">
-            <div class="brand-text">
-              <h1>DocForge</h1>
-              <span>Suite Local de Documentos</span>
-            </div>
-          </div>
-          <div class="offline-pill">
-            <img src="assets/icons/dark/offline_seguro.png" data-theme-icon="offline_seguro" alt="" class="theme-icon-sm">
-            <span>100% Offline &amp; Seguro</span>
-          </div>
+          <div id="brand-logo-slot" class="brand-logo-slot" aria-label="DocForge"></div>
         </div>
 
         <nav class="nav-list" aria-label="Navegación principal">
           <button type="button" class="nav-item active" data-nav="converter-files">
-            <img src="assets/icons/dark/convertir_archivos.png" data-theme-icon="convertir_archivos" alt="" class="nav-icon">
-            <span>Convertir Archivos</span>
+            <span class="nav-icon-slot" data-ui-icon="nav_files"></span>
+            <span class="nav-label">Archivos</span>
           </button>
           <button type="button" class="nav-item" data-nav="converter-images">
-            <img src="assets/icons/dark/convertir_img.png" data-theme-icon="convertir_img" alt="" class="nav-icon">
-            <span>Convertir IMG</span>
+            <span class="nav-icon-slot" data-ui-icon="nav_images"></span>
+            <span class="nav-label">Imágenes</span>
           </button>
           <button type="button" class="nav-item" data-nav="pdf-tools">
-            <img src="assets/icons/dark/herramientas_pdf.png" data-theme-icon="herramientas_pdf" alt="" class="nav-icon">
-            <span>Herramientas PDF</span>
+            <span class="nav-icon-slot" data-ui-icon="nav_pdf"></span>
+            <span class="nav-label">Herramientas PDF</span>
           </button>
           <button type="button" class="nav-item" data-nav="history">
-            <img src="assets/icons/dark/historial.png" data-theme-icon="historial" alt="" class="nav-icon">
-            <span>Historial</span>
-            <span class="badge-pill" id="history-badge" style="display: none;">0</span>
-          </button>
-          <button type="button" class="nav-item" data-nav="settings">
-            <img src="assets/icons/dark/ajustes.png" data-theme-icon="ajustes" alt="" class="nav-icon">
-            <span>Ajustes</span>
-          </button>
-          <button type="button" class="nav-item" data-nav="about">
-            <img src="assets/icons/dark/acerca_de.png" data-theme-icon="acerca_de" alt="" class="nav-icon">
-            <span>Acerca de</span>
+            <span class="nav-icon-slot" data-ui-icon="nav_history"></span>
+            <span class="nav-label">Historial</span>
+            <span class="nav-count" id="history-badge" style="display: none;">0</span>
           </button>
         </nav>
       </div>
 
-      <div class="sidebar-footer">
-        <div class="sidebar-version-row">
-          <img src="assets/icons/dark/offline_seguro.png" data-theme-icon="offline_seguro" alt="" class="theme-icon-sm">
-          <span id="sidebar-version-label">v1.5.0 Offline</span>
-        </div>
-      </div>
+      <nav class="nav-bottom" aria-label="Configuración">
+        <button type="button" class="nav-item" data-nav="settings">
+          <span class="nav-icon-slot" data-ui-icon="nav_settings"></span>
+          <span class="nav-label">Ajustes</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="about">
+          <span class="nav-icon-slot" data-ui-icon="nav_about"></span>
+          <span class="nav-label">Acerca de</span>
+        </button>
+      </nav>
     </aside>
 
-    <!-- Main Column -->
+    <!-- Columna principal -->
     <div class="main-column">
-      <!-- TopNavBar -->
-      <header class="topbar">
-        <div class="topbar-title-wrap">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <h2 id="topbar-title">Convertir Archivos</h2>
-            <span id="topbar-badge" class="mono-badge">ARCHIVOS</span>
-          </div>
-        </div>
-
-        <button type="button" id="conv-dest-chip" class="dest-bar" title="Configurar carpeta de salida en Ajustes">
-          <span class="dest-bar-path-wrap">
-            <img src="assets/icons/dark/carpeta_destino.png" data-theme-icon="carpeta_destino" alt="" class="theme-icon-sm">
-            <span class="dest-bar-path" id="conv-dest-path">Documentos\DocForge</span>
-          </span>
-          <span class="dest-bar-divider"></span>
-          <span class="dest-bar-free" id="conv-dest-free">-- GB libres</span>
-        </button>
-      </header>
-
-      <!-- Workspace -->
       <main class="main-viewport">
-        <!-- TAB 1: CONVERTIDOR (ARCHIVOS / IMG) -->
-        <section id="tab-converter" class="tab-content active">
-          <div class="dropzone" id="conv-dropzone">
-            <div class="dropzone-icon">
-              <img src="assets/icons/dark/subir_archivo.png" data-theme-icon="subir_archivo" alt="">
+        <div class="workspace-inner">
+          <header class="page-header">
+            <div class="page-title-group">
+              <h1 id="topbar-title" class="page-title">Convertir archivos</h1>
+              <span id="topbar-badge" class="mono-badge" style="display: none;">ARCHIVOS</span>
             </div>
-            <h3 id="conv-drop-title">Arrastra tus documentos aquí</h3>
-            <p id="conv-drop-desc">Procesamiento local inmediato sin subir archivos a la nube</p>
-            <div class="dropzone-actions">
-              <button type="button" id="conv-drop-btn" class="btn-browse">Seleccionar archivo(s)</button>
-              <button type="button" id="conv-paste-btn" class="btn-secondary" style="display: none;">Pegar portapapeles (Ctrl+V)</button>
+            <div id="topbar-actions" class="inline-row">
+              <button type="button" id="history-clear-btn" class="btn-secondary btn-danger-outline" style="display: none;">Limpiar historial</button>
             </div>
-          </div>
+          </header>
 
-          <!-- Single File Studio (directo sobre --surface, sin .card externa) -->
-          <div class="conv-card-studio" id="conv-card" style="display: none;">
-            <div class="conv-studio-left">
-              <div class="file-pill">
-                <div class="file-pill-left">
-                  <img id="conv-thumbnail-img" class="thumbnail-preview" style="display: none;" src="" alt="Vista previa">
-                  <span class="file-badge" id="conv-badge">PDF</span>
-                  <div style="min-width: 0;">
-                    <div class="file-name" id="conv-filename">documento.pdf</div>
-                    <div class="file-size" id="conv-filesize">0 KB</div>
-                  </div>
-                </div>
-                <div style="display: flex; gap: 8px;">
-                  <button type="button" id="conv-change-btn" class="btn-secondary">Cambiar</button>
-                  <button type="button" id="conv-clear-btn" class="btn-secondary btn-danger-pill">Quitar</button>
-                </div>
+          <!-- TAB 1: CONVERTIDOR (ARCHIVOS / IMÁGENES) -->
+          <section id="tab-converter" class="tab-content active">
+            <!-- Estado vacío -->
+            <div class="dropzone" id="conv-dropzone">
+              <div class="dropzone-icon" data-ui-icon="upload"></div>
+              <h3 id="conv-drop-title">Arrastra tus documentos aquí</h3>
+              <p id="conv-drop-desc">PDF, DOCX, XLSX, XLS, PPTX, PPT y TXT — individual o en lote.</p>
+              <div class="dropzone-actions">
+                <button type="button" id="conv-drop-btn" class="btn-primary">Seleccionar archivo(s)</button>
+                <button type="button" id="conv-paste-btn" class="btn-secondary" style="display: none;">Pegar portapapeles (Ctrl+V)</button>
               </div>
+            </div>
 
-              <div id="ai-remove-bg-container" class="ai-feature-banner" style="display: none;">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                  <img src="assets/icons/dark/act_remove_bg.svg" data-theme-icon="act_remove_bg.svg" alt="" style="width: 32px; height: 32px; flex-shrink: 0;">
-                  <div>
-                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 2px;">
-                      <strong style="font-size: 13.5px;">Quitar Fondo con IA Local</strong>
-                      <span class="mono-badge">ONNX</span>
+            <!-- Archivo único (Propuesta 3 Grafito Mate) -->
+            <div id="conv-card" class="conv-single-view" style="display: none;">
+              <div class="conv-studio-left">
+                <div class="file-row-block">
+                  <div class="file-row">
+                    <div class="file-row-left">
+                      <img id="conv-thumbnail-img" class="thumbnail-preview" style="display: none;" src="" alt="Vista previa">
+                      <div id="conv-file-icon" class="file-icon-slot"></div>
+                      <span id="conv-badge" class="sr-only">PDF</span>
+                      <div style="min-width: 0;">
+                        <div class="file-name" id="conv-filename">documento.pdf</div>
+                        <div class="file-meta-mono" id="conv-filesize">0 KB</div>
+                      </div>
                     </div>
-                    <span class="file-size">Segmentación local con transparencia alfa sin conexión.</span>
+                    <div class="file-row-actions">
+                      <button type="button" id="conv-change-btn" class="btn-secondary">Cambiar</button>
+                      <button type="button" id="conv-clear-btn" class="btn-quiet btn-danger-quiet">Quitar</button>
+                    </div>
+                  </div>
+                  <div class="file-add-more-row">
+                    <button type="button" id="conv-add-more-btn" class="btn-link">+ Añadir más archivos</button>
                   </div>
                 </div>
-                <button type="button" class="btn-ai-magic" id="ai-remove-bg-btn">Quitar Fondo (PNG Transparente)</button>
+
+                <!-- Opciones de Excel (condicional) -->
+                <div id="excel-options-container" class="options-grid" style="display: none;">
+                  <div class="field-group">
+                    <label class="toggle-row" for="excel-autofit-check">
+                      <span>Auto-ajustar columnas</span>
+                      <span class="toggle-switch">
+                        <input type="checkbox" id="excel-autofit-check" checked>
+                        <span class="toggle-slider"></span>
+                      </span>
+                    </label>
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="excel-orientation-select">Orientación de página</label>
+                    <select id="excel-orientation-select">
+                      <option value="auto">Automática</option>
+                      <option value="landscape">Horizontal</option>
+                      <option value="portrait">Vertical</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Quitar fondo (solo imágenes) -->
+                <div id="ai-remove-bg-container" class="ai-row" style="display: none;">
+                  <div class="inline-row" style="gap: 12px;">
+                    <span data-ui-icon="remove_bg" style="color: var(--ink-muted); display: flex;"></span>
+                    <div>
+                      <strong style="font-size: 13px; display: block;">Quitar fondo (ONNX local)</strong>
+                      <span class="file-size">Exporta un PNG con canal alfa transparente.</span>
+                    </div>
+                  </div>
+                  <button type="button" id="ai-remove-bg-btn" class="btn-secondary">Quitar fondo</button>
+                </div>
+
+                <!-- Selector de formato horizontal dividido -->
+                <div class="format-section" id="conv-format-panel">
+                  <div class="format-section-head">
+                    <h2 id="conv-format-title" class="format-section-title">Formato de salida</h2>
+                    <span id="conv-format-desc" class="format-section-desc"></span>
+                  </div>
+                  <div class="format-strip-wrap">
+                    <div id="conv-format-icons" class="format-strip"></div>
+                  </div>
+                </div>
               </div>
 
-              <div id="excel-options-container" style="display: none;" class="options-grid">
+              <!-- Panel lateral de ajustes de imagen -->
+              <aside id="image-compress-container" class="img-side-panel" style="display: none;">
+                <div class="img-side-group">
+                  <div class="modal-meta-row">
+                    <label class="field-label" for="img-quality-slider">Calidad</label>
+                    <span id="img-quality-val" class="mono-text" style="color: var(--ink);">80%</span>
+                  </div>
+                  <input type="range" id="img-quality-slider" class="range-slider" min="10" max="100" step="5" value="80">
+                  <div class="slider-scale">
+                    <span>10%</span>
+                    <span>50%</span>
+                    <span>100%</span>
+                  </div>
+                </div>
+
+                <div class="img-side-group">
+                  <label class="field-label" for="img-target-size-select">Peso máximo objetivo</label>
+                  <select id="img-target-size-select">
+                    <option value="none">Sin límite (usar calidad)</option>
+                    <option value="500">Máximo 500 KB</option>
+                    <option value="1024">Máximo 1 MB</option>
+                    <option value="2048">Máximo 2 MB</option>
+                  </select>
+                  <button type="button" id="img-compress-btn" class="btn-secondary" style="width: 100%;">
+                    <span data-ui-icon="compress_img"></span>
+                    <span>Comprimir imagen</span>
+                  </button>
+                </div>
+
+                <div class="img-side-group">
+                  <span class="field-label">Metadatos y color</span>
+                  <label class="toggle-row">
+                    <span>Eliminar EXIF</span>
+                    <span class="toggle-switch">
+                      <input type="checkbox" id="img-strip-exif-check" checked>
+                      <span class="toggle-slider"></span>
+                    </span>
+                  </label>
+                  <label class="toggle-row">
+                    <span>Conservar perfil sRGB</span>
+                    <span class="toggle-switch">
+                      <input type="checkbox" id="img-preserve-srgb-check" checked>
+                      <span class="toggle-slider"></span>
+                    </span>
+                  </label>
+                </div>
+              </aside>
+            </div>
+
+            <!-- Modo Lote (2+ archivos) -->
+            <div id="conv-batch-card" class="batch-panel" style="display: none;">
+              <div class="batch-head">
+                <div class="inline-row" style="gap: 10px;">
+                  <strong id="conv-batch-count" style="font-size: 14px;">0 archivos seleccionados</strong>
+                  <button type="button" id="conv-batch-add-btn" class="btn-link">+ Añadir más</button>
+                </div>
+                <button type="button" id="conv-batch-clear-btn" class="btn-quiet btn-danger-quiet">Quitar todo</button>
+              </div>
+
+              <div id="batch-files-preview" class="batch-list"></div>
+
+              <div class="format-section" style="padding-top: 4px;">
+                <div class="format-section-head">
+                  <h2 id="conv-batch-format-title" class="format-section-title">Formato de salida común</h2>
+                  <span id="conv-batch-format-desc" class="format-section-desc"></span>
+                </div>
+                <div class="format-strip-wrap">
+                  <div id="conv-batch-format-icons" class="format-strip"></div>
+                </div>
+              </div>
+
+              <div id="batch-excel-options" class="options-grid" style="display: none;">
                 <div class="field-group">
-                  <label class="field-label" style="display: flex; align-items: center; gap: 8px; text-transform: none;">
-                    <input type="checkbox" id="excel-autofit-check" checked>
-                    Auto-ajustar columnas al ancho
+                  <label class="toggle-row" for="batch-excel-autofit-check">
+                    <span>Auto-ajustar columnas</span>
+                    <span class="toggle-switch">
+                      <input type="checkbox" id="batch-excel-autofit-check" checked>
+                      <span class="toggle-slider"></span>
+                    </span>
                   </label>
                 </div>
                 <div class="field-group">
-                  <label class="field-label" for="excel-orientation-select">Orientación Excel</label>
-                  <select id="excel-orientation-select">
+                  <label class="field-label" for="batch-excel-orientation-select">Orientación Excel</label>
+                  <select id="batch-excel-orientation-select">
                     <option value="auto">Automática</option>
                     <option value="landscape">Horizontal</option>
                     <option value="portrait">Vertical</option>
@@ -153,791 +241,752 @@
                 </div>
               </div>
 
-              <div class="card" id="conv-format-panel">
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                  <div style="display: flex; align-items: baseline; gap: 8px;">
-                    <span class="field-label">FORMATO DE SALIDA</span>
-                    <span id="conv-format-title" class="file-size" style="color: var(--on-surface); font-weight: 600;">Convertir a</span>
+              <div id="batch-img-options" class="options-grid" style="display: none;">
+                <div class="field-group">
+                  <div class="modal-meta-row">
+                    <label class="field-label" for="batch-img-quality-slider">Calidad</label>
+                    <span id="batch-img-quality-val" class="mono-text">80%</span>
                   </div>
-                  <span id="conv-format-desc" class="mono-badge">MOTOR LOCAL ACTIVO</span>
+                  <input type="range" id="batch-img-quality-slider" class="range-slider" min="10" max="100" step="5" value="80">
                 </div>
-                <div id="conv-format-icons" class="format-cards-grid"></div>
-              </div>
-
-              <div class="card conv-action-row" style="flex-direction: row; padding: 12px 16px;">
-                <div class="conv-checks-row">
-                  <label>
-                    <input type="checkbox" id="conv-open-folder-check">
-                    Abrir carpeta al finalizar
+                <div class="field-group" style="justify-content: center; gap: 10px;">
+                  <label class="toggle-row">
+                    <span>Eliminar EXIF</span>
+                    <span class="toggle-switch">
+                      <input type="checkbox" id="batch-img-strip-exif-check" checked>
+                      <span class="toggle-slider"></span>
+                    </span>
+                  </label>
+                  <label class="toggle-row">
+                    <span>Conservar perfil sRGB</span>
+                    <span class="toggle-switch">
+                      <input type="checkbox" id="batch-img-preserve-srgb-check" checked>
+                      <span class="toggle-slider"></span>
+                    </span>
                   </label>
                 </div>
-                <button type="button" id="conv-start-btn" class="btn-primary">Iniciar Conversión</button>
               </div>
             </div>
 
-            <div id="image-compress-container" class="conv-studio-right" style="display: none;">
-              <div class="img-options-panel">
-                <div class="field-group">
-                  <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <label class="field-label" for="img-quality-slider">Calidad de compresión</label>
-                    <span id="img-quality-val" class="file-size" style="color: var(--primary); font-weight: 700;">80%</span>
+            <!-- Progreso en vivo -->
+            <div id="conv-live-progress" class="conv-live-panel" style="display: none;">
+              <div class="panel">
+                <div class="progress-head">
+                  <div>
+                    <span class="section-label">Progreso de conversión</span>
+                    <strong id="conv-progress-label" style="font-size: 14px; display: block; margin-top: 2px;">Procesando...</strong>
                   </div>
-                  <input type="range" id="img-quality-slider" class="range-slider" min="10" max="100" step="5" value="80">
-                  <div class="slider-scale-labels">
-                    <span>10% (Mín.)</span>
-                    <span>50%</span>
-                    <span>100% (Sin pérdida)</span>
+                  <span id="conv-progress-pct" class="progress-pct-lg">0%</span>
+                </div>
+                <div id="conv-progress-track" class="progress-track">
+                  <div id="conv-progress-fill" class="progress-fill"></div>
+                </div>
+                <div class="progress-meta-row">
+                  <span id="conv-progress-meta" class="mono-text" style="color: var(--ink-muted);">Tiempo: 00:00</span>
+                  <button type="button" id="conv-live-cancel-btn" class="btn-secondary btn-danger-outline">Cancelar</button>
+                </div>
+              </div>
+
+              <div class="panel panel-flush">
+                <div class="panel-head">
+                  <span class="field-label">Cola de archivos</span>
+                  <span id="conv-live-count-badge" class="mono-badge">0 elementos</span>
+                </div>
+                <div id="conv-live-queue" class="divide-list" style="max-height: 220px; overflow-y: auto;"></div>
+              </div>
+
+              <div class="panel panel-flush">
+                <div class="panel-head">
+                  <span class="field-label">Registro de ejecución</span>
+                  <span class="mono-badge">stdout</span>
+                </div>
+                <pre id="conv-live-console" class="console-box">[INFO] Inicializando motor local...</pre>
+              </div>
+            </div>
+
+            <!-- Vista completada -->
+            <div id="conv-completed-view" class="conv-completed-panel" style="display: none;">
+              <div class="panel">
+                <div class="file-row" style="flex-wrap: wrap;">
+                  <div class="inline-row" style="gap: 12px;">
+                    <span data-ui-icon="success" style="color: var(--success); display: flex;"></span>
+                    <div>
+                      <h3 id="conv-completed-title" style="font-size: 15px; font-weight: 600;">Conversión completada</h3>
+                      <span id="conv-completed-subtitle" class="mono-text" style="color: var(--ink-muted);">0 errores</span>
+                    </div>
+                  </div>
+                  <div class="inline-row">
+                    <button type="button" id="conv-new-btn" class="btn-secondary">Nueva conversión</button>
+                    <button type="button" id="conv-open-out-btn" class="btn-primary">Abrir carpeta</button>
                   </div>
                 </div>
-                <div class="field-group">
-                  <label class="field-label" for="img-target-size-select">Límite de peso objetivo</label>
-                  <select id="img-target-size-select">
-                    <option value="none">Sin límite KB (usar calidad)</option>
-                    <option value="500">Máximo 500 KB</option>
-                    <option value="1024">Máximo 1 MB</option>
-                    <option value="2048">Máximo 2 MB</option>
-                  </select>
+              </div>
+
+              <div class="panel panel-flush">
+                <div class="panel-head">
+                  <span id="conv-completed-list-title" class="field-label">Archivos procesados (0)</span>
                 </div>
-                <button type="button" id="img-compress-btn" class="btn-secondary" style="width: 100%; justify-content: center;">
-                  <img src="assets/icons/dark/act_compress_img.svg" data-theme-icon="act_compress_img.svg" alt="" class="theme-icon-sm">
-                  <span>Comprimir Solo Imagen</span>
+                <div id="conv-completed-list" class="divide-list" style="max-height: 260px; overflow-y: auto;"></div>
+              </div>
+
+              <div class="panel panel-flush">
+                <div class="panel-head">
+                  <span class="field-label">Registro de ejecución</span>
+                  <span id="conv-completed-events-badge" class="mono-badge">stdout · 0 eventos</span>
+                </div>
+                <pre id="conv-completed-console" class="console-box"></pre>
+              </div>
+            </div>
+
+            <div id="conv-status-banner" class="status-banner" role="status"></div>
+
+            <!-- Resumen inferior en modo Imágenes vacío -->
+            <div id="conv-img-empty-cards" class="img-empty-grid" style="display: none;">
+              <div class="panel">
+                <span class="field-label" style="margin-bottom: 8px;">Formatos de imagen</span>
+                <div class="supported-pills">
+                  <span class="supported-pill">PNG</span>
+                  <span class="supported-pill">JPG</span>
+                  <span class="supported-pill">WEBP</span>
+                  <span class="supported-pill">HEIC</span>
+                  <span class="supported-pill">BMP</span>
+                  <span class="supported-pill">ICO</span>
+                  <span class="supported-pill">TIFF</span>
+                </div>
+              </div>
+              <div class="panel">
+                <span class="field-label" style="margin-bottom: 8px;">Valores predeterminados</span>
+                <div class="supported-pills">
+                  <span class="mono-badge">Calidad: <span id="img-empty-q-badge">80%</span></span>
+                  <span class="mono-badge">EXIF: <span id="img-empty-exif-badge">Eliminar</span></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tira inferior de formatos en modo Archivos vacío -->
+            <div id="conv-supported-strip" class="supported-strip">
+              <div class="supported-pills" id="conv-supported-pills">
+                <span class="field-label" style="margin-right: 4px;">Formatos:</span>
+                <span class="supported-pill">PDF</span>
+                <span class="supported-pill">DOCX</span>
+                <span class="supported-pill">XLSX</span>
+                <span class="supported-pill">XLS</span>
+                <span class="supported-pill">PPTX</span>
+                <span class="supported-pill">PPT</span>
+                <span class="supported-pill">TXT</span>
+              </div>
+              <span class="mono-text" style="color: var(--ink-subtle);">Individual o lotes de 100+</span>
+            </div>
+          </section>
+
+          <!-- TAB 2: HERRAMIENTAS PDF (3x3 HUB + WORKSPACE) -->
+          <section id="tab-pdf-tools" class="tab-content">
+            <div id="pdf-hub-view" style="display: flex; flex-direction: column; gap: 18px;">
+              <div id="pdf-hub-grid" class="pdf-hub-grid"></div>
+
+              <div class="dropzone dropzone-sm" id="pdf-quick-dropzone">
+                <div class="dropzone-icon" data-ui-icon="upload"></div>
+                <h3 style="font-size: 14px;">Arrastra un PDF para empezar</h3>
+                <p>O elige una de las 9 herramientas de arriba.</p>
+              </div>
+            </div>
+
+            <div id="pdf-workspace-view" style="display: none; flex-direction: column; gap: 14px;">
+              <div>
+                <button type="button" id="pdf-back-hub-btn" class="pdf-back-link">
+                  <span data-ui-icon="back"></span>
+                  <span>Volver a Herramientas PDF</span>
                 </button>
               </div>
 
-              <div class="img-options-panel">
-                <span class="field-label">Opciones de salida</span>
-                <label class="toggle-row">
-                  <span>Eliminar metadatos EXIF</span>
-                  <span class="toggle-switch">
-                    <input type="checkbox" id="img-strip-exif-check" checked>
-                    <span class="toggle-slider"></span>
-                  </span>
-                </label>
-                <label class="toggle-row">
-                  <span>Preservar perfil sRGB / ICC</span>
-                  <span class="toggle-switch">
-                    <input type="checkbox" id="img-preserve-srgb-check" checked>
-                    <span class="toggle-slider"></span>
-                  </span>
-                </label>
-              </div>
-
-              <div class="local-privacy-card">
-                <img src="assets/icons/dark/offline_seguro.png" data-theme-icon="offline_seguro" alt="" class="theme-icon-sm" style="margin-top: 2px;">
-                <div>
-                  <strong style="display: block; color: var(--on-surface); font-size: 12.5px;">100% Procesamiento Local</strong>
-                  <span>Tus imágenes nunca salen de tu equipo.</span>
+              <!-- Merge -->
+              <div id="tool-panel-merge" class="tool-panel active">
+                <div class="dropzone" id="merge-dropzone">
+                  <div class="dropzone-icon" data-ui-icon="upload"></div>
+                  <h3>Arrastra varios PDFs para unirlos</h3>
+                  <p>El orden de la lista determina el orden final.</p>
+                  <button type="button" class="btn-primary">Agregar PDFs</button>
                 </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Batch Card -->
-          <div class="card" id="conv-batch-card" style="display: none;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <strong id="conv-batch-count">0 archivos seleccionados</strong>
-              <button type="button" id="conv-batch-clear-btn" class="btn-secondary btn-danger-pill">Quitar todo</button>
-            </div>
-
-            <div id="batch-files-preview" class="batch-list"></div>
-
-            <div class="active-selection-header">
-              <div>
-                <div id="conv-batch-format-title" class="active-selection-title">Convertir lote a</div>
-                <div id="conv-batch-format-desc" class="active-selection-desc">Formatos compatibles en común</div>
-              </div>
-            </div>
-            <div id="conv-batch-format-icons" class="icon-grid"></div>
-
-            <div id="batch-excel-options" class="options-grid" style="display: none;">
-              <div class="field-group">
-                <label class="field-label" style="display: flex; align-items: center; gap: 8px; text-transform: none;">
-                  <input type="checkbox" id="batch-excel-autofit-check" checked>
-                  Auto-ajustar columnas al ancho
-                </label>
-              </div>
-              <div class="field-group">
-                <label class="field-label" for="batch-excel-orientation-select">Orientación Excel</label>
-                <select id="batch-excel-orientation-select">
-                  <option value="auto">Automática</option>
-                  <option value="landscape">Horizontal</option>
-                  <option value="portrait">Vertical</option>
-                </select>
-              </div>
-            </div>
-
-            <div id="batch-img-options" class="options-grid" style="display: none;">
-              <div class="field-group">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <label class="field-label" for="batch-img-quality-slider">Calidad de compresión</label>
-                  <span id="batch-img-quality-val" class="file-size" style="color: var(--primary); font-weight: 700;">80%</span>
-                </div>
-                <input type="range" id="batch-img-quality-slider" class="range-slider" min="10" max="100" step="5" value="80">
-              </div>
-              <div class="field-group" style="justify-content: center;">
-                <label class="toggle-row">
-                  <span>Eliminar EXIF</span>
-                  <span class="toggle-switch">
-                    <input type="checkbox" id="batch-img-strip-exif-check" checked>
-                    <span class="toggle-slider"></span>
-                  </span>
-                </label>
-                <label class="toggle-row">
-                  <span>Preservar sRGB</span>
-                  <span class="toggle-switch">
-                    <input type="checkbox" id="batch-img-preserve-srgb-check" checked>
-                    <span class="toggle-slider"></span>
-                  </span>
-                </label>
-              </div>
-            </div>
-
-            <div class="conv-action-row">
-              <div class="conv-checks-row">
-                <label>
-                  <input type="checkbox" id="conv-batch-open-folder-check">
-                  Abrir carpeta al finalizar
-                </label>
-              </div>
-              <div style="display: flex; gap: 10px;">
-                <button type="button" id="conv-batch-cancel-btn" class="btn-secondary btn-danger-pill" style="display: none;">Cancelar</button>
-                <button type="button" id="conv-batch-start-btn" class="btn-primary">Convertir Lote</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Progreso en Vivo (3 Paneles 1:1 Stitch) -->
-          <div id="conv-live-progress" class="conv-live-panel" style="display: none;">
-            <div class="card">
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
-                <div>
-                  <span class="field-label" style="display: block; margin-bottom: 2px;">PROGRESO GENERAL DEL LOTE</span>
-                  <strong id="conv-progress-label" style="font-size: 15px;">Procesando...</strong>
-                </div>
-                <span id="conv-progress-pct" class="progress-pct-lg">0%</span>
-              </div>
-              <div id="conv-progress-track" class="progress-track" style="height: 10px;">
-                <div id="conv-progress-fill" class="progress-fill"></div>
-              </div>
-              <div class="conv-action-row">
-                <span id="conv-progress-meta" class="file-size" style="font-family: var(--font-mono);">Tiempo: 00:00 · Motor local activo</span>
-                <button type="button" id="conv-live-cancel-btn" class="btn-secondary btn-danger-pill">Cancelar operación</button>
-              </div>
-            </div>
-
-            <div class="card card-flush">
-              <div class="card-flush-head">
-                <span class="field-label">COLA DE ARCHIVOS EN PROCESAMIENTO</span>
-                <span id="conv-live-count-badge" class="mono-badge">0 ELEMENTOS</span>
-              </div>
-              <div id="conv-live-queue" class="divide-list"></div>
-            </div>
-
-            <div class="card card-flush" style="background: var(--surface-container-lowest);">
-              <div class="card-flush-head" style="background: var(--surface-container-low);">
-                <span class="field-label">CONSOLA DE REGISTRO TÉCNICO EN VIVO</span>
-                <span class="mono-badge">LOCAL ENGINE SANDBOX</span>
-              </div>
-              <pre id="conv-live-console" class="console-box">[INFO] Inicializando motor local DocForge...</pre>
-            </div>
-
-            <div class="conv-sandbox-footer">
-              <span style="display: inline-flex; align-items: center; gap: 8px;">
-                <span class="offline-dot"></span>
-                <span>Motor local activo · 0 bytes enviados a la red</span>
-              </span>
-              <span>AES-256 LOCAL SANDBOX</span>
-            </div>
-          </div>
-
-          <!-- Vista Completada Dedicada (1:1 Stitch) -->
-          <div id="conv-completed-view" class="conv-completed-panel" style="display: none;">
-            <div class="card">
-              <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-                <div style="display: flex; align-items: center; gap: 12px;">
-                  <div style="width: 36px; height: 36px; border-radius: 4px; background: var(--surface-container); border: 1px solid var(--outline-variant); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                    <img src="assets/icons/dark/completado.png" data-theme-icon="completado" alt="" style="width: 22px; height: 22px; border-radius: 4px;">
+                <div id="merge-card" class="pdf-ws-grid" style="display: none;">
+                  <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
+                    <div class="modal-meta-row">
+                      <strong style="font-size: 13.5px;">Orden de unión</strong>
+                      <div class="inline-row">
+                        <button type="button" id="merge-add-btn" class="btn-secondary">+ Agregar más</button>
+                        <button type="button" id="merge-clear-btn" class="btn-quiet btn-danger-quiet">Vaciar lista</button>
+                      </div>
+                    </div>
+                    <div id="merge-files-list" class="batch-list" style="max-height: 360px;"></div>
                   </div>
-                  <div>
-                    <h3 id="conv-completed-title" class="section-title">Conversión completada</h3>
-                    <span id="conv-completed-subtitle" class="file-size" style="font-family: var(--font-mono);">Procesamiento finalizado localmente · 0 errores</span>
+                  <aside class="pdf-inspector">
+                    <span class="field-label">Salida</span>
+                    <div class="modal-meta-item"><span class="field-label">Resumen</span><span id="merge-total-info">0 archivos</span></div>
+                    <div class="field-group"><label class="field-label" for="merge-output-name">Nombre de archivo</label><input type="text" id="merge-output-name" value="documento_unido.pdf"></div>
+                    <label class="toggle-row"><span>Conservar marcadores</span><span class="toggle-switch"><input type="checkbox" id="merge-bookmarks-check" checked><span class="toggle-slider"></span></span></label>
+                    <button type="button" id="merge-run-btn" class="btn-primary" style="width: 100%;">Unir PDFs</button>
+                  </aside>
+                </div>
+              </div>
+
+              <!-- Split -->
+              <div id="tool-panel-split" class="tool-panel" style="display: none;">
+                <div class="dropzone" id="split-dropzone">
+                  <div class="dropzone-icon" data-ui-icon="upload"></div>
+                  <h3>Arrastra un PDF para dividirlo</h3>
+                  <button type="button" class="btn-primary">Seleccionar PDF</button>
+                </div>
+                <div id="split-card" class="pdf-ws-grid" style="display: none;">
+                  <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0;">
+                    <div class="file-row-block" style="padding-bottom: 14px;">
+                      <div class="file-row">
+                        <div class="file-row-left">
+                          <div class="file-icon-slot" data-fmt-icon="pdf"></div>
+                          <div style="min-width: 0;"><div id="split-filename" class="file-name"></div><div id="split-meta" class="file-meta-mono"></div></div>
+                        </div>
+                        <div class="file-row-actions">
+                          <button type="button" id="split-change-btn" class="btn-secondary">Cambiar</button>
+                          <button type="button" id="split-clear-btn" class="btn-quiet btn-danger-quiet">Quitar</button>
+                        </div>
+                      </div>
+                    </div>
+                    <span class="field-label">Páginas</span>
+                    <div id="split-pages-grid" class="pdf-page-grid"></div>
                   </div>
-                </div>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                  <button type="button" id="conv-new-btn" class="btn-secondary">Nueva conversión</button>
-                  <button type="button" id="conv-open-out-btn" class="btn-primary">Abrir carpeta de salida</button>
-                </div>
-              </div>
-              <div style="display: flex; flex-direction: column; gap: 6px;">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <span class="field-label">PROGRESO DEL LOTE</span>
-                  <span class="mono-badge" style="color: var(--primary);">100%</span>
-                </div>
-                <div class="progress-track" style="height: 8px;">
-                  <div class="progress-fill" style="transform: scaleX(1);"></div>
+                  <aside class="pdf-inspector">
+                    <span class="field-label">División</span>
+                    <div class="field-group"><label class="field-label" for="split-mode-select">Modo</label><select id="split-mode-select"><option value="all">Todas las páginas</option><option value="range">Rango personalizado</option></select></div>
+                    <div class="field-group" id="split-range-box" style="display: none;"><label class="field-label" for="split-range-input">Rango (ej: 1-3)</label><input type="text" id="split-range-input" placeholder="1-3"></div>
+                    <div class="modal-meta-item"><span class="field-label">Destino</span><span id="split-parts-preview">Subcarpeta pdf-tools\</span></div>
+                    <button type="button" id="split-run-btn" class="btn-primary" style="width: 100%;">Dividir PDF</button>
+                  </aside>
                 </div>
               </div>
-            </div>
 
-            <div class="card card-flush">
-              <div class="card-flush-head">
-                <span id="conv-completed-list-title" class="field-label">ARCHIVOS PROCESADOS (0)</span>
-                <span class="mono-badge">LOCAL · AES-256</span>
+              <!-- Compress -->
+              <div id="tool-panel-compress" class="tool-panel" style="display: none;">
+                <div class="dropzone" id="compress-dropzone">
+                  <div class="dropzone-icon" data-ui-icon="upload"></div>
+                  <h3>Arrastra un PDF para comprimirlo</h3>
+                  <button type="button" class="btn-primary">Seleccionar PDF</button>
+                </div>
+                <div id="compress-card" class="pdf-ws-grid" style="display: none;">
+                  <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0;">
+                    <div class="file-row-block" style="padding-bottom: 14px;">
+                      <div class="file-row">
+                        <div class="file-row-left">
+                          <div class="file-icon-slot" data-fmt-icon="pdf"></div>
+                          <div style="min-width: 0;"><div id="compress-filename" class="file-name"></div><div id="compress-meta" class="file-meta-mono"></div></div>
+                        </div>
+                        <div class="file-row-actions">
+                          <button type="button" id="compress-change-btn" class="btn-secondary">Cambiar</button>
+                          <button type="button" id="compress-clear-btn" class="btn-quiet btn-danger-quiet">Quitar</button>
+                        </div>
+                      </div>
+                    </div>
+                    <span class="field-label">Nivel de compresión</span>
+                    <div id="compress-level-cards" class="pdf-choice-grid">
+                      <button type="button" class="pdf-choice-card active" data-compress-mode="balanced"><strong>Equilibrado</strong><span class="file-size">Alta nitidez</span></button>
+                      <button type="button" class="pdf-choice-card" data-compress-mode="aggressive_150"><strong>150 DPI</strong><span class="file-size">Ahorro medio</span></button>
+                      <button type="button" class="pdf-choice-card" data-compress-mode="aggressive_96"><strong>96 DPI</strong><span class="file-size">Máximo ahorro</span></button>
+                    </div>
+                    <select id="compress-mode-select" style="display: none;">
+                      <option value="balanced">Equilibrado</option>
+                      <option value="aggressive_150">150 DPI</option>
+                      <option value="aggressive_96">96 DPI</option>
+                    </select>
+                  </div>
+                  <aside class="pdf-inspector">
+                    <span class="field-label">Optimización</span>
+                    <div class="modal-meta-item"><span class="field-label">Modo</span><span id="compress-savings-box">Equilibrado · Sin pérdida visible</span></div>
+                    <label class="toggle-row"><span>Eliminar metadatos</span><span class="toggle-switch"><input type="checkbox" id="compress-strip-meta-check" checked><span class="toggle-slider"></span></span></label>
+                    <button type="button" id="compress-run-btn" class="btn-primary" style="width: 100%;">Comprimir PDF</button>
+                  </aside>
+                </div>
               </div>
-              <div id="conv-completed-list" class="divide-list"></div>
-            </div>
 
-            <div class="card card-flush" style="background: var(--surface-container-lowest);">
-              <div class="card-flush-head" style="background: var(--surface-container-low);">
-                <span class="field-label">CONSOLA DE REGISTRO TÉCNICO</span>
-                <span id="conv-completed-events-badge" class="mono-badge">stdout · 0 eventos</span>
-              </div>
-              <pre id="conv-completed-console" class="console-box"></pre>
-            </div>
-
-            <div class="conv-sandbox-footer">
-              <span style="display: inline-flex; align-items: center; gap: 8px;">
-                <span class="offline-dot"></span>
-                <span>Motor local activo · 0 bytes enviados a la red</span>
-              </span>
-              <span>AES-256 LOCAL SANDBOX</span>
-            </div>
-          </div>
-
-          <div id="conv-status-banner" class="status-banner"></div>
-
-          <div id="conv-img-empty-cards" class="img-empty-grid" style="display: none; margin-top: auto;">
-            <div class="card">
-              <span class="field-label">FORMATOS SOPORTADOS (ENTRADA / SALIDA)</span>
-              <div class="supported-pills" style="margin-top: 4px;">
-                <span class="supported-pill">PNG</span>
-                <span class="supported-pill">JPG</span>
-                <span class="supported-pill">WEBP</span>
-                <span class="supported-pill">HEIC</span>
-                <span class="supported-pill">BMP</span>
-                <span class="supported-pill">ICO</span>
-                <span class="supported-pill">TIFF</span>
-              </div>
-            </div>
-            <div class="card">
-              <span class="field-label">Ajustes Rápidos de Salida</span>
-              <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px;">
-                <span class="mono-badge">Calidad predeterminada: <span id="img-empty-q-badge">80%</span></span>
-                <span class="mono-badge">EXIF: <span id="img-empty-exif-badge">Eliminar</span></span>
-              </div>
-            </div>
-          </div>
-
-          <footer id="conv-supported-strip" class="supported-footer">
-            <div class="supported-pills" id="conv-supported-pills">
-              <span class="field-label" style="margin-right: 4px;">FORMATOS SOPORTADOS</span>
-              <span class="supported-pill">PDF</span>
-              <span class="supported-pill">DOCX</span>
-              <span class="supported-pill">XLSX</span>
-              <span class="supported-pill">XLS</span>
-              <span class="supported-pill">PPTX</span>
-              <span class="supported-pill">PPT</span>
-            </div>
-            <span class="mono-badge">MOTOR LOCAL ACTIVO</span>
-          </footer>
-        </section>
-
-        <!-- TAB 2: HERRAMIENTAS PDF (3x3 HUB + WORKSPACE) -->
-        <section id="tab-pdf-tools" class="tab-content">
-          <!-- Hub View -->
-          <div id="pdf-hub-view" style="display: flex; flex-direction: column; gap: 16px; flex: 1;">
-            <div class="section-header-row">
-              <h3 class="section-title">Operaciones disponibles</h3>
-              <span class="mono-badge">PROCESAMIENTO 100% LOCAL</span>
-            </div>
-
-            <div id="pdf-hub-grid" class="pdf-hub-grid"></div>
-
-            <div class="dropzone" id="pdf-quick-dropzone" style="min-height: 150px; padding: 20px;">
-              <div class="dropzone-icon" style="width: 48px; height: 48px;">
-                <img src="assets/icons/dark/subir_archivo.png" data-theme-icon="subir_archivo" alt="" style="width: 36px; height: 36px;">
-              </div>
-              <h3 style="font-size: 15px;">Arrastra un archivo PDF aquí para comenzar</h3>
-              <p>O selecciona primero una herramienta superior. Soporta archivos grandes sin límite.</p>
-            </div>
-
-            <div class="pdf-hub-footer">
-              <span>Motor local activo · Sin subida a la nube</span>
-              <span class="mono-badge">PyMuPDF / QPDF Engine</span>
-            </div>
-          </div>
-
-          <!-- Active Tool Workspace View -->
-          <div id="pdf-workspace-view" style="display: none; flex-direction: column; gap: 12px;">
-            <div>
-              <button type="button" id="pdf-back-hub-btn" class="pdf-back-link">← Volver a Herramientas PDF</button>
-            </div>
-
-            <!-- Tool: Merge -->
-            <div id="tool-panel-merge" class="tool-panel active">
-              <div class="dropzone" id="merge-dropzone">
-                <h3>Arrastra varios PDFs para unirlos</h3>
-                <p>El orden de la lista determina el orden final del documento.</p>
-                <button type="button" class="btn-browse">Agregar PDFs</button>
-              </div>
-              <div id="merge-card" class="pdf-ws-grid" style="display: none;">
-                <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
-                  <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <strong>Orden de unión</strong>
-                    <div style="display: flex; gap: 8px;">
-                      <button type="button" id="merge-add-btn" class="btn-secondary">+ Agregar más</button>
-                      <button type="button" id="merge-clear-btn" class="btn-secondary btn-danger-pill">Vaciar lista</button>
+              <!-- Extract -->
+              <div id="tool-panel-extract" class="tool-panel" style="display: none;">
+                <div class="dropzone" id="extract-dropzone">
+                  <div class="dropzone-icon" data-ui-icon="upload"></div>
+                  <h3>Arrastra un PDF para extraer imágenes</h3>
+                  <button type="button" class="btn-primary">Seleccionar PDF</button>
+                </div>
+                <div id="extract-card" class="pdf-ws-grid" style="display: none;">
+                  <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0;">
+                    <div class="file-row-block" style="padding-bottom: 14px;">
+                      <div class="file-row">
+                        <div class="file-row-left">
+                          <div class="file-icon-slot" data-fmt-icon="pdf"></div>
+                          <div style="min-width: 0;"><div id="extract-filename" class="file-name"></div><div id="extract-meta" class="file-meta-mono"></div></div>
+                        </div>
+                        <div class="file-row-actions">
+                          <button type="button" id="extract-change-btn" class="btn-secondary">Cambiar</button>
+                          <button type="button" id="extract-clear-btn" class="btn-quiet btn-danger-quiet">Quitar</button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="pdf-note-row">
+                      <span data-pdf-icon="extract"></span>
+                      <span>Extrae todas las imágenes incrustadas en su resolución original dentro de <code class="mono-text">pdf-tools\</code>.</span>
                     </div>
                   </div>
-                  <div id="merge-files-list" class="batch-list"></div>
-                </div>
-                <div class="pdf-inspector">
-                  <span class="field-label">Inspector de Salida</span>
-                  <div class="modal-meta-item"><span class="field-label">Resumen</span><span id="merge-total-info">0 archivos</span></div>
-                  <div class="field-group"><label class="field-label" for="merge-output-name">Nombre resultante</label><input type="text" id="merge-output-name" value="documento_unido.pdf"></div>
-                  <label class="toggle-row"><span>Conservar marcadores</span><span class="toggle-switch"><input type="checkbox" id="merge-bookmarks-check" checked><span class="toggle-slider"></span></span></label>
-                  <button type="button" id="merge-run-btn" class="btn-primary">Unir PDFs</button>
+                  <aside class="pdf-inspector">
+                    <span class="field-label">Extracción</span>
+                    <div class="modal-meta-item"><span class="field-label">Subcarpeta</span><span>Documentos\DocForge\pdf-tools</span></div>
+                    <button type="button" id="extract-run-btn" class="btn-primary" style="width: 100%;">Extraer imágenes</button>
+                  </aside>
                 </div>
               </div>
-            </div>
 
-            <!-- Tool: Split -->
-            <div id="tool-panel-split" class="tool-panel" style="display: none;">
-              <div class="dropzone" id="split-dropzone"><h3>Arrastra un PDF para dividirlo</h3><button type="button" class="btn-browse">Seleccionar PDF</button></div>
-              <div id="split-card" class="pdf-ws-grid" style="display: none;">
-                <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
-                  <div class="file-pill">
-                    <div class="file-pill-left"><span class="file-badge">PDF</span><div><div id="split-filename" class="file-name"></div><div id="split-meta" class="file-size"></div></div></div>
-                    <div style="display: flex; gap: 8px;"><button type="button" id="split-change-btn" class="btn-secondary">Cambiar</button><button type="button" id="split-clear-btn" class="btn-secondary btn-danger-pill">Quitar</button></div>
-                  </div>
-                  <span class="field-label">Vista previa de páginas</span>
-                  <div id="split-pages-grid" class="pdf-page-grid"></div>
+              <!-- Rotate -->
+              <div id="tool-panel-rotate" class="tool-panel" style="display: none;">
+                <div class="dropzone" id="rotate-dropzone">
+                  <div class="dropzone-icon" data-ui-icon="upload"></div>
+                  <h3>Arrastra un PDF para rotarlo</h3>
+                  <button type="button" class="btn-primary">Seleccionar PDF</button>
                 </div>
-                <div class="pdf-inspector">
-                  <span class="field-label">Inspector de División</span>
-                  <div class="field-group"><label class="field-label" for="split-mode-select">Modo</label><select id="split-mode-select"><option value="all">Todas las páginas</option><option value="range">Rango personalizado</option></select></div>
-                  <div class="field-group" id="split-range-box" style="display: none;"><label class="field-label" for="split-range-input">Rango de páginas (ej: 1-3)</label><input type="text" id="split-range-input" placeholder="1-3"></div>
-                  <div class="modal-meta-item"><span class="field-label">Salida esperada</span><span id="split-parts-preview">1 archivo por página en pdf-tools\</span></div>
-                  <button type="button" id="split-run-btn" class="btn-primary">Dividir PDF</button>
+                <div id="rotate-card" class="pdf-ws-grid" style="display: none;">
+                  <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0;">
+                    <div class="file-row-block" style="padding-bottom: 14px;">
+                      <div class="file-row">
+                        <div class="file-row-left">
+                          <div class="file-icon-slot" data-fmt-icon="pdf"></div>
+                          <div style="min-width: 0;"><div id="rotate-filename" class="file-name"></div><div id="rotate-meta" class="file-meta-mono"></div></div>
+                        </div>
+                        <div class="file-row-actions">
+                          <button type="button" id="rotate-change-btn" class="btn-secondary">Cambiar</button>
+                          <button type="button" id="rotate-clear-btn" class="btn-quiet btn-danger-quiet">Quitar</button>
+                        </div>
+                      </div>
+                    </div>
+                    <div id="rotate-pages-grid" class="pdf-page-grid"></div>
+                  </div>
+                  <aside class="pdf-inspector">
+                    <span class="field-label">Rotación</span>
+                    <div class="field-group"><label class="field-label" for="rotate-angle-select">Ángulo global</label><select id="rotate-angle-select"><option value="90">90° horario</option><option value="180">180°</option><option value="270">270° antihorario</option></select></div>
+                    <button type="button" id="rotate-run-btn" class="btn-primary" style="width: 100%;">Rotar PDF</button>
+                  </aside>
                 </div>
               </div>
-            </div>
 
-            <!-- Tool: Compress -->
-            <div id="tool-panel-compress" class="tool-panel" style="display: none;">
-              <div class="dropzone" id="compress-dropzone"><h3>Arrastra un PDF para comprimirlo</h3><button type="button" class="btn-browse">Seleccionar PDF</button></div>
-              <div id="compress-card" class="pdf-ws-grid" style="display: none;">
-                <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
-                  <div class="file-pill">
-                    <div class="file-pill-left"><span class="file-badge">PDF</span><div><div id="compress-filename" class="file-name"></div><div id="compress-meta" class="file-size"></div></div></div>
-                    <div style="display: flex; gap: 8px;"><button type="button" id="compress-change-btn" class="btn-secondary">Cambiar</button><button type="button" id="compress-clear-btn" class="btn-secondary btn-danger-pill">Quitar</button></div>
-                  </div>
-                  <span class="field-label">Nivel de compresión</span>
-                  <div id="compress-level-cards" class="pdf-level-cards">
-                    <button type="button" class="pdf-choice-card active" data-compress-mode="balanced"><strong>Equilibrado</strong><span class="file-size">Alta nitidez</span></button>
-                    <button type="button" class="pdf-choice-card" data-compress-mode="aggressive_150"><strong>150 DPI</strong><span class="file-size">Ahorro ~45%</span></button>
-                    <button type="button" class="pdf-choice-card" data-compress-mode="aggressive_96"><strong>96 DPI</strong><span class="file-size">Máximo ahorro</span></button>
-                  </div>
-                  <select id="compress-mode-select" style="display: none;">
-                    <option value="balanced">Equilibrado (Recomendado)</option>
-                    <option value="aggressive_150">Agresivo 150 DPI</option>
-                    <option value="aggressive_96">Máximo 96 DPI</option>
-                  </select>
+              <!-- Watermark -->
+              <div id="tool-panel-watermark" class="tool-panel" style="display: none;">
+                <div class="dropzone" id="watermark-dropzone">
+                  <div class="dropzone-icon" data-ui-icon="upload"></div>
+                  <h3>Arrastra un PDF para marca de agua</h3>
+                  <button type="button" class="btn-primary">Seleccionar PDF</button>
                 </div>
-                <div class="pdf-inspector">
-                  <span class="field-label">Inspector de Optimización</span>
-                  <div class="modal-meta-item"><span class="field-label">Estimación</span><span id="compress-savings-box">Modo equilibrado · Sin pérdida visible</span></div>
-                  <label class="toggle-row"><span>Eliminar metadatos</span><span class="toggle-switch"><input type="checkbox" id="compress-strip-meta-check" checked><span class="toggle-slider"></span></span></label>
-                  <button type="button" id="compress-run-btn" class="btn-primary">Comprimir PDF</button>
+                <div id="watermark-card" class="pdf-ws-grid" style="display: none;">
+                  <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0;">
+                    <div class="file-row-block" style="padding-bottom: 14px;">
+                      <div class="file-row">
+                        <div class="file-row-left">
+                          <div class="file-icon-slot" data-fmt-icon="pdf"></div>
+                          <div style="min-width: 0;"><div id="watermark-filename" class="file-name"></div><div id="watermark-meta" class="file-meta-mono"></div></div>
+                        </div>
+                        <div class="file-row-actions">
+                          <button type="button" id="watermark-change-btn" class="btn-secondary">Cambiar</button>
+                          <button type="button" id="watermark-clear-btn" class="btn-quiet btn-danger-quiet">Quitar</button>
+                        </div>
+                      </div>
+                    </div>
+                    <span class="field-label">Vista previa esquemática</span>
+                    <div id="watermark-a4-preview" class="pdf-a4-preview">
+                      <span id="watermark-a4-text" class="pdf-a4-wm-text" style="transform: rotate(-35deg); opacity: 0.35;">CONFIDENCIAL</span>
+                      <span class="pdf-a4-folio">Pág. 1</span>
+                    </div>
+                  </div>
+                  <aside class="pdf-inspector">
+                    <span class="field-label">Marca de agua</span>
+                    <div class="field-group"><label class="field-label" for="watermark-text-input">Texto</label><input type="text" id="watermark-text-input" value="CONFIDENCIAL"></div>
+                    <div class="field-group"><label class="field-label" for="watermark-opacity-slider">Opacidad</label><input type="range" id="watermark-opacity-slider" class="range-slider" min="10" max="90" value="35"></div>
+                    <div class="field-group"><label class="field-label" for="watermark-rot-slider">Rotación</label><input type="range" id="watermark-rot-slider" class="range-slider" min="-60" max="60" value="-35"></div>
+                    <button type="button" id="watermark-run-btn" class="btn-primary" style="width: 100%;">Aplicar marca de agua</button>
+                  </aside>
                 </div>
               </div>
-            </div>
 
-            <!-- Tool: Extract -->
-            <div id="tool-panel-extract" class="tool-panel" style="display: none;">
-              <div class="dropzone" id="extract-dropzone"><h3>Arrastra un PDF para extraer fotos</h3><button type="button" class="btn-browse">Seleccionar PDF</button></div>
-              <div id="extract-card" class="pdf-ws-grid" style="display: none;">
-                <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
-                  <div class="file-pill">
-                    <div class="file-pill-left"><span class="file-badge">PDF</span><div><div id="extract-filename" class="file-name"></div><div id="extract-meta" class="file-size"></div></div></div>
-                    <div style="display: flex; gap: 8px;"><button type="button" id="extract-change-btn" class="btn-secondary">Cambiar</button><button type="button" id="extract-clear-btn" class="btn-secondary btn-danger-pill">Quitar</button></div>
-                  </div>
-                  <div class="local-privacy-card">
-                    <img src="assets/icons/dark/extraer_fotos.png" data-theme-icon="extraer_fotos" alt="" class="theme-icon-sm">
-                    <div><strong style="display: block; color: var(--on-surface);">Extracción directa sin pérdida</strong><span>Extrae imágenes incrustadas en su resolución original dentro de \pdf-tools.</span></div>
-                  </div>
+              <!-- Sign -->
+              <div id="tool-panel-sign" class="tool-panel" style="display: none;">
+                <div class="dropzone" id="sign-dropzone">
+                  <div class="dropzone-icon" data-ui-icon="upload"></div>
+                  <h3>Arrastra un PDF para firmarlo</h3>
+                  <button type="button" class="btn-primary">Seleccionar PDF</button>
                 </div>
-                <div class="pdf-inspector">
-                  <span class="field-label">Inspector de Extracción</span>
-                  <div class="modal-meta-item"><span class="field-label">Subcarpeta de salida</span><span>Documentos\DocForge\pdf-tools</span></div>
-                  <button type="button" id="extract-run-btn" class="btn-primary">Extraer Imágenes</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Tool: Rotate -->
-            <div id="tool-panel-rotate" class="tool-panel" style="display: none;">
-              <div class="dropzone" id="rotate-dropzone"><h3>Arrastra un PDF para rotarlo</h3><button type="button" class="btn-browse">Seleccionar PDF</button></div>
-              <div id="rotate-card" class="pdf-ws-grid" style="display: none;">
-                <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
-                  <div class="file-pill">
-                    <div class="file-pill-left"><span class="file-badge">PDF</span><div><div id="rotate-filename" class="file-name"></div><div id="rotate-meta" class="file-size"></div></div></div>
-                    <div style="display: flex; gap: 8px;"><button type="button" id="rotate-change-btn" class="btn-secondary">Cambiar</button><button type="button" id="rotate-clear-btn" class="btn-secondary btn-danger-pill">Quitar</button></div>
-                  </div>
-                  <div id="rotate-pages-grid" class="pdf-page-grid"></div>
-                </div>
-                <div class="pdf-inspector">
-                  <span class="field-label">Inspector de Rotación</span>
-                  <div class="field-group"><label class="field-label" for="rotate-angle-select">Ángulo global</label><select id="rotate-angle-select"><option value="90">90° Horario</option><option value="180">180°</option><option value="270">270° Antihorario</option></select></div>
-                  <button type="button" id="rotate-run-btn" class="btn-primary">Rotar PDF</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Tool: Watermark -->
-            <div id="tool-panel-watermark" class="tool-panel" style="display: none;">
-              <div class="dropzone" id="watermark-dropzone"><h3>Arrastra un PDF para marca de agua</h3><button type="button" class="btn-browse">Seleccionar PDF</button></div>
-              <div id="watermark-card" class="pdf-ws-grid" style="display: none;">
-                <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
-                  <div class="file-pill">
-                    <div class="file-pill-left"><span class="file-badge">PDF</span><div><div id="watermark-filename" class="file-name"></div><div id="watermark-meta" class="file-size"></div></div></div>
-                    <div style="display: flex; gap: 8px;"><button type="button" id="watermark-change-btn" class="btn-secondary">Cambiar</button><button type="button" id="watermark-clear-btn" class="btn-secondary btn-danger-pill">Quitar</button></div>
-                  </div>
-                  <span class="field-label">Vista previa esquemática A4</span>
-                  <div id="watermark-a4-preview" class="pdf-a4-preview">
-                    <span id="watermark-a4-text" class="pdf-a4-wm-text" style="transform: rotate(-35deg); opacity: 0.35;">CONFIDENCIAL</span>
-                    <span class="pdf-a4-folio">Pág. 1</span>
-                  </div>
-                </div>
-                <div class="pdf-inspector">
-                  <span class="field-label">Inspector de Marca de Agua</span>
-                  <div class="field-group"><label class="field-label" for="watermark-text-input">Texto de marca de agua</label><input type="text" id="watermark-text-input" value="CONFIDENCIAL"></div>
-                  <div class="field-group"><label class="field-label" for="watermark-opacity-slider">Opacidad visual</label><input type="range" id="watermark-opacity-slider" class="range-slider" min="10" max="90" value="35"></div>
-                  <div class="field-group"><label class="field-label" for="watermark-rot-slider">Rotación visual</label><input type="range" id="watermark-rot-slider" class="range-slider" min="-60" max="60" value="-35"></div>
-                  <button type="button" id="watermark-run-btn" class="btn-primary">Aplicar Marca de Agua</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Tool: Sign -->
-            <div id="tool-panel-sign" class="tool-panel" style="display: none;">
-              <div class="dropzone" id="sign-dropzone"><h3>Arrastra un PDF para firmarlo</h3><button type="button" class="btn-browse">Seleccionar PDF</button></div>
-              <div id="sign-card" class="pdf-ws-grid" style="display: none;">
-                <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
-                  <div class="file-pill">
-                    <div class="file-pill-left"><span class="file-badge">PDF</span><div><div id="sign-filename" class="file-name"></div><div id="sign-meta" class="file-size"></div></div></div>
-                    <div style="display: flex; gap: 8px;"><button type="button" id="sign-change-btn" class="btn-secondary">Cambiar</button><button type="button" id="sign-clear-btn" class="btn-secondary btn-danger-pill">Quitar</button></div>
-                  </div>
-                  <div class="field-group">
-                    <label class="field-label">Imagen de firma</label>
-                    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-                      <div id="sign-preview-box" class="pdf-sign-preview-box"><span>Sin firma</span></div>
-                      <div style="display: flex; flex-direction: column; gap: 6px;">
-                        <button type="button" id="sign-pick-img-btn" class="btn-secondary">Elegir imagen de firma</button>
-                        <span id="sign-img-name" class="file-size">Ninguna seleccionada</span>
+                <div id="sign-card" class="pdf-ws-grid" style="display: none;">
+                  <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0;">
+                    <div class="file-row-block" style="padding-bottom: 14px;">
+                      <div class="file-row">
+                        <div class="file-row-left">
+                          <div class="file-icon-slot" data-fmt-icon="pdf"></div>
+                          <div style="min-width: 0;"><div id="sign-filename" class="file-name"></div><div id="sign-meta" class="file-meta-mono"></div></div>
+                        </div>
+                        <div class="file-row-actions">
+                          <button type="button" id="sign-change-btn" class="btn-secondary">Cambiar</button>
+                          <button type="button" id="sign-clear-btn" class="btn-quiet btn-danger-quiet">Quitar</button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="field-group">
+                      <span class="field-label">Imagen de firma</span>
+                      <div class="inline-row" style="gap: 14px; flex-wrap: wrap;">
+                        <div id="sign-preview-box" class="pdf-sign-preview-box"><span>Sin firma</span></div>
+                        <div style="display: flex; flex-direction: column; gap: 6px;">
+                          <button type="button" id="sign-pick-img-btn" class="btn-secondary">Elegir imagen</button>
+                          <span id="sign-img-name" class="file-size">Ninguna seleccionada</span>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-                <div class="pdf-inspector">
-                  <span class="field-label">Posición en la página</span>
-                  <div id="sign-pos-cards" class="pdf-sign-pos-grid">
-                    <button type="button" class="pdf-choice-card active" data-sign-pos="bottom-right"><strong>Inf. Der.</strong><span class="file-size">Estándar</span></button>
-                    <button type="button" class="pdf-choice-card" data-sign-pos="bottom-left"><strong>Inf. Izq.</strong><span class="file-size">Alterna</span></button>
-                    <button type="button" class="pdf-choice-card" data-sign-pos="center"><strong>Centro</strong><span class="file-size">Sello</span></button>
-                  </div>
-                  <select id="sign-pos-select" style="display: none;"><option value="bottom-right">Inferior Derecha</option><option value="bottom-left">Inferior Izquierda</option><option value="center">Centro</option></select>
-                  <button type="button" id="sign-run-btn" class="btn-primary">Firmar PDF</button>
+                  <aside class="pdf-inspector">
+                    <span class="field-label">Posición</span>
+                    <div id="sign-pos-cards" class="pdf-choice-grid">
+                      <button type="button" class="pdf-choice-card active" data-sign-pos="bottom-right"><strong>Inf. der.</strong><span class="file-size">Estándar</span></button>
+                      <button type="button" class="pdf-choice-card" data-sign-pos="bottom-left"><strong>Inf. izq.</strong><span class="file-size">Alterna</span></button>
+                      <button type="button" class="pdf-choice-card" data-sign-pos="center"><strong>Centro</strong><span class="file-size">Sello</span></button>
+                    </div>
+                    <select id="sign-pos-select" style="display: none;"><option value="bottom-right">Inferior Derecha</option><option value="bottom-left">Inferior Izquierda</option><option value="center">Centro</option></select>
+                    <button type="button" id="sign-run-btn" class="btn-primary" style="width: 100%;">Firmar PDF</button>
+                  </aside>
                 </div>
               </div>
-            </div>
 
-            <!-- Tool: Security -->
-            <div id="tool-panel-security" class="tool-panel" style="display: none;">
-              <div class="dropzone" id="security-dropzone"><h3>Arrastra un PDF para proteger o desbloquear</h3><button type="button" class="btn-browse">Seleccionar PDF</button></div>
-              <div id="security-card" class="pdf-ws-grid" style="display: none;">
-                <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
-                  <div class="file-pill">
-                    <div class="file-pill-left"><span class="file-badge">PDF</span><div><div id="security-filename" class="file-name"></div><div id="security-meta" class="file-size"></div></div></div>
-                    <div style="display: flex; gap: 8px;"><button type="button" id="security-change-btn" class="btn-secondary">Cambiar</button><button type="button" id="security-clear-btn" class="btn-secondary btn-danger-pill">Quitar</button></div>
-                  </div>
-                  <div class="field-group">
-                    <label class="field-label" for="security-password-input">Contraseña</label>
-                    <div style="display: flex; gap: 8px;">
-                      <input type="password" id="security-password-input" placeholder="Contraseña PDF" style="flex: 1;">
-                      <button type="button" id="security-toggle-eye" class="btn-secondary">Ver</button>
+              <!-- Security -->
+              <div id="tool-panel-security" class="tool-panel" style="display: none;">
+                <div class="dropzone" id="security-dropzone">
+                  <div class="dropzone-icon" data-ui-icon="upload"></div>
+                  <h3>Arrastra un PDF para proteger o desbloquear</h3>
+                  <button type="button" class="btn-primary">Seleccionar PDF</button>
+                </div>
+                <div id="security-card" class="pdf-ws-grid" style="display: none;">
+                  <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0;">
+                    <div class="file-row-block" style="padding-bottom: 14px;">
+                      <div class="file-row">
+                        <div class="file-row-left">
+                          <div class="file-icon-slot" data-fmt-icon="pdf"></div>
+                          <div style="min-width: 0;"><div id="security-filename" class="file-name"></div><div id="security-meta" class="file-meta-mono"></div></div>
+                        </div>
+                        <div class="file-row-actions">
+                          <button type="button" id="security-change-btn" class="btn-secondary">Cambiar</button>
+                          <button type="button" id="security-clear-btn" class="btn-quiet btn-danger-quiet">Quitar</button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="field-group">
+                      <label class="field-label" for="security-password-input">Contraseña</label>
+                      <div class="inline-row">
+                        <input type="password" id="security-password-input" placeholder="Contraseña del documento" style="flex: 1;">
+                        <button type="button" id="security-toggle-eye" class="btn-secondary">
+                          <span data-ui-icon="eye"></span>
+                          <span>Ver</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-                <div class="pdf-inspector">
-                  <span class="field-label">Cifrado AES-256 y Permisos</span>
-                  <label class="toggle-row"><span>Permitir impresión</span><span class="toggle-switch"><input type="checkbox" checked><span class="toggle-slider"></span></span></label>
-                  <label class="toggle-row"><span>Permitir copia de texto</span><span class="toggle-switch"><input type="checkbox" checked><span class="toggle-slider"></span></span></label>
-                  <div style="display: flex; gap: 8px;"><button type="button" id="security-protect-btn" class="btn-primary" style="flex: 1;">Proteger</button><button type="button" id="security-unlock-btn" class="btn-secondary" style="flex: 1; justify-content: center;">Desbloquear</button></div>
+                  <aside class="pdf-inspector">
+                    <span class="field-label">Cifrado AES-256</span>
+                    <div class="modal-meta-item"><span class="field-label">Operación</span><span>Protección local con contraseña</span></div>
+                    <div class="inline-row">
+                      <button type="button" id="security-protect-btn" class="btn-primary" style="flex: 1;">Proteger</button>
+                      <button type="button" id="security-unlock-btn" class="btn-secondary" style="flex: 1;">Desbloquear</button>
+                    </div>
+                  </aside>
                 </div>
               </div>
-            </div>
 
-            <!-- Tool: OCR -->
-            <div id="tool-panel-ocr" class="tool-panel" style="display: none;">
-              <div class="dropzone" id="ocr-dropzone"><h3>Arrastra un PDF escaneado para OCR</h3><button type="button" class="btn-browse">Seleccionar PDF</button></div>
-              <div id="ocr-card" class="pdf-ws-grid" style="display: none;">
-                <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
-                  <div class="file-pill">
-                    <div class="file-pill-left"><span class="file-badge">PDF</span><div><div id="ocr-filename" class="file-name"></div><div id="ocr-meta" class="file-size"></div></div></div>
-                    <div style="display: flex; gap: 8px;"><button type="button" id="ocr-change-btn" class="btn-secondary">Cambiar</button><button type="button" id="ocr-clear-btn" class="btn-secondary btn-danger-pill">Quitar</button></div>
+              <!-- OCR (3 formatos: TXT, DOCX, PDF buscable) -->
+              <div id="tool-panel-ocr" class="tool-panel" style="display: none;">
+                <div class="dropzone" id="ocr-dropzone">
+                  <div class="dropzone-icon" data-ui-icon="upload"></div>
+                  <h3>Arrastra un PDF escaneado para OCR</h3>
+                  <button type="button" class="btn-primary">Seleccionar PDF</button>
+                </div>
+                <div id="ocr-card" class="pdf-ws-grid" style="display: none;">
+                  <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0;">
+                    <div class="file-row-block" style="padding-bottom: 14px;">
+                      <div class="file-row">
+                        <div class="file-row-left">
+                          <div class="file-icon-slot" data-fmt-icon="pdf"></div>
+                          <div style="min-width: 0;"><div id="ocr-filename" class="file-name"></div><div id="ocr-meta" class="file-meta-mono"></div></div>
+                        </div>
+                        <div class="file-row-actions">
+                          <button type="button" id="ocr-change-btn" class="btn-secondary">Cambiar</button>
+                          <button type="button" id="ocr-clear-btn" class="btn-quiet btn-danger-quiet">Quitar</button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="pdf-note-row">
+                      <span data-pdf-icon="ocr"></span>
+                      <span>Reconocimiento óptico local con RapidOCR. No requiere conexión a internet.</span>
+                    </div>
                   </div>
-                  <div class="local-privacy-card">
-                    <img src="assets/icons/dark/ocr_local.png" data-theme-icon="ocr_local" alt="" class="theme-icon-sm">
-                    <div><strong style="display: block; color: var(--on-surface);">Procesamiento RapidOCR 100% Local</strong><span>Extrae texto de documentos escaneados sin enviar imágenes fuera del equipo.</span></div>
+                  <aside class="pdf-inspector">
+                    <span class="field-label">Formato de salida OCR</span>
+                    <div id="ocr-format-cards" class="pdf-choice-grid" style="grid-template-columns: 1fr;">
+                      <button type="button" class="pdf-choice-card active" data-ocr-fmt="txt"><strong>Texto (.txt)</strong><span class="file-size">UTF-8 plano</span></button>
+                      <button type="button" class="pdf-choice-card" data-ocr-fmt="docx"><strong>Word (.docx)</strong><span class="file-size">Documento editable</span></button>
+                      <button type="button" class="pdf-choice-card" data-ocr-fmt="pdf"><strong>PDF buscable (.pdf)</strong><span class="file-size">Capa de texto seleccionable</span></button>
+                    </div>
+                    <select id="ocr-format-select" style="display: none;">
+                      <option value="txt">Texto (.txt)</option>
+                      <option value="docx">Word (.docx)</option>
+                      <option value="pdf">PDF buscable (.pdf)</option>
+                    </select>
+                    <button type="button" id="ocr-run-btn" class="btn-primary" style="width: 100%;">Ejecutar OCR</button>
+                  </aside>
+                </div>
+              </div>
+
+              <!-- Barra de ejecución PDF cancelable -->
+              <div id="pdf-running-bar" class="pdf-running-bar" role="status">
+                <span class="is-spinning" data-ui-icon="loading" style="display: flex; color: var(--accent-text);"></span>
+                <span id="pdf-running-label" style="flex: 1;">Procesando documento...</span>
+                <button type="button" id="pdf-cancel-btn" class="btn-secondary btn-danger-outline">Cancelar</button>
+              </div>
+
+              <div id="pdf-status-banner" class="status-banner" role="status"></div>
+            </div>
+          </section>
+
+          <!-- TAB 3: HISTORIAL -->
+          <section id="tab-history" class="tab-content">
+            <div class="history-toolbar">
+              <input type="search" id="history-search-input" class="history-search" placeholder="Buscar por nombre o ruta...">
+              <div class="filter-pills" id="history-filter-pills">
+                <button type="button" class="filter-pill active" data-filter="all">Todos</button>
+                <button type="button" class="filter-pill" data-filter="docs">Documentos</button>
+                <button type="button" class="filter-pill" data-filter="img">Imágenes</button>
+                <button type="button" class="filter-pill" data-filter="pdf">PDF</button>
+              </div>
+            </div>
+            <div id="history-list"></div>
+            <div class="history-footer-bar">
+              <span id="history-count-label">0 registros</span>
+              <span>Sesión local</span>
+            </div>
+          </section>
+
+          <!-- TAB 4: AJUSTES -->
+          <section id="tab-settings" class="tab-content">
+            <div class="settings-section">
+              <span class="section-label">Carpetas y salida</span>
+              <div class="settings-group">
+                <div class="settings-row">
+                  <div style="min-width: 0;">
+                    <strong>Carpeta de salida predeterminada</strong>
+                    <div id="settings-output-dir-display" class="file-meta-mono">Documentos\DocForge</div>
+                  </div>
+                  <div class="inline-row">
+                    <button type="button" id="settings-choose-dir-btn" class="btn-secondary">Cambiar</button>
+                    <button type="button" id="settings-reset-dir-btn" class="btn-secondary">Restaurar</button>
                   </div>
                 </div>
-                <div class="pdf-inspector">
-                  <span class="field-label">Formato de salida OCR</span>
-                  <div id="ocr-format-cards" class="img-empty-grid">
-                    <button type="button" class="pdf-choice-card active" data-ocr-fmt="txt"><strong>Texto (.txt)</strong><span class="file-size">UTF-8 puro</span></button>
-                    <button type="button" class="pdf-choice-card" data-ocr-fmt="docx"><strong>Word (.docx)</strong><span class="file-size">Editable</span></button>
+                <div class="settings-row">
+                  <div>
+                    <strong>Organizar en subcarpetas por formato</strong>
+                    <div class="file-size">Crea subcarpetas \pdf, \docx, \png y \pdf-tools automáticamente.</div>
                   </div>
-                  <select id="ocr-format-select" style="display: none;"><option value="txt">Texto (.txt)</option><option value="docx">Word (.docx)</option></select>
-                  <button type="button" id="ocr-run-btn" class="btn-primary">Ejecutar OCR Local</button>
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="settings-organize-check" checked>
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+                <div class="settings-row">
+                  <div>
+                    <strong>Abrir carpeta al finalizar</strong>
+                    <div class="file-size">Marca esta opción por defecto tras cada conversión.</div>
+                  </div>
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="settings-open-after-check">
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+                <div class="path-preview-box">
+                  <div class="path-tree-row"><span class="format-tag">PDF</span><span id="preview-path-pdf">...</span></div>
+                  <div class="path-tree-row"><span class="format-tag">PNG</span><span id="preview-path-png">...</span></div>
+                  <div class="path-tree-row"><span class="format-tag">TOOLS</span><span id="preview-path-pdftools">...</span></div>
                 </div>
               </div>
             </div>
 
-            <div id="pdf-status-banner" class="status-banner"></div>
-          </div>
-        </section>
+            <div class="settings-section">
+              <span class="section-label">Motor local</span>
+              <div class="settings-group">
+                <div class="settings-row">
+                  <div>
+                    <strong>Hilos máximos para lotes</strong>
+                    <div class="file-size">Controla la concurrencia al procesar múltiples archivos.</div>
+                  </div>
+                  <select id="settings-max-threads-select" style="width: 140px;">
+                    <option value="2">2 hilos</option>
+                    <option value="4" selected>4 hilos</option>
+                    <option value="8">8 hilos</option>
+                  </select>
+                </div>
+                <div class="settings-row">
+                  <div>
+                    <strong>Aceleración por hardware (ONNX)</strong>
+                    <div class="file-size">Usa GPU si está disponible para quitar fondos.</div>
+                  </div>
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="settings-hw-accel-check" checked>
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+                <div class="settings-row">
+                  <div>
+                    <strong>Calidad predeterminada de imagen</strong>
+                    <div class="file-size">Valor inicial (<span id="settings-def-quality-val" class="mono-text">80%</span>).</div>
+                  </div>
+                  <input type="range" id="settings-def-quality-slider" class="range-slider" min="10" max="100" step="5" value="80" style="width: 180px;">
+                </div>
+                <div class="settings-row">
+                  <div>
+                    <strong>Eliminar metadatos EXIF por defecto</strong>
+                    <div class="file-size">Omite GPS y datos de cámara al convertir imágenes.</div>
+                  </div>
+                  <label class="toggle-switch">
+                    <input type="checkbox" id="settings-strip-exif-check" checked>
+                    <span class="toggle-slider"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
 
-        <!-- TAB 3: HISTORIAL -->
-        <section id="tab-history" class="tab-content">
-          <div class="section-header-row">
-            <div>
-              <h3 class="section-title">Archivos procesados en esta sesión</h3>
-              <span class="file-size">Acceso directo a los resultados generados localmente</span>
+            <div class="settings-section">
+              <span class="section-label">Apariencia y mantenimiento</span>
+              <div class="settings-group">
+                <div class="settings-row">
+                  <div>
+                    <strong>Tema</strong>
+                    <div class="file-size">Grafito Mate Oscuro, Claro o sincronizado con Windows.</div>
+                  </div>
+                  <select id="settings-theme-select" style="width: 210px;">
+                    <option value="dark">Oscuro (Grafito Mate)</option>
+                    <option value="light">Claro (Grafito Mate)</option>
+                    <option value="system">Sistema (Windows)</option>
+                  </select>
+                </div>
+                <div class="settings-row">
+                  <div>
+                    <strong>Idioma</strong>
+                    <div class="file-size">Idioma de la interfaz de usuario.</div>
+                  </div>
+                  <select id="settings-language-select" style="width: 160px;">
+                    <option value="es">Español (ES)</option>
+                    <option value="en">English (EN)</option>
+                  </select>
+                </div>
+                <div class="settings-row">
+                  <div>
+                    <strong>Diagnóstico y actualizaciones</strong>
+                    <div class="file-size">Exporta logs locales o busca una nueva versión en GitHub.</div>
+                  </div>
+                  <div class="inline-row">
+                    <button type="button" id="settings-export-diag-btn" class="btn-secondary">
+                      <span data-ui-icon="diagnostics"></span>
+                      <span>Exportar log</span>
+                    </button>
+                    <button type="button" id="settings-check-update-btn" class="btn-secondary">
+                      <span data-ui-icon="update"></span>
+                      <span>Buscar actualización</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
-            <button type="button" id="history-clear-btn" class="btn-secondary btn-danger-pill">Limpiar historial</button>
-          </div>
-          <div class="history-toolbar">
-            <input type="text" id="history-search-input" class="history-search" placeholder="Buscar por nombre o ruta...">
-            <div class="filter-pills" id="history-filter-pills">
-              <button type="button" class="filter-pill active" data-filter="all">Todos</button>
-              <button type="button" class="filter-pill" data-filter="docs">Documentos</button>
-              <button type="button" class="filter-pill" data-filter="img">Imágenes</button>
-              <button type="button" class="filter-pill" data-filter="pdf">PDF</button>
-            </div>
-          </div>
-          <div id="history-list" class="history-list"></div>
-          <div class="history-footer-bar">
-            <span id="history-count-label">0 registros en sesión local</span>
-            <span>Almacenamiento 100% local</span>
-          </div>
-        </section>
 
-        <!-- TAB 4: AJUSTES -->
-        <section id="tab-settings" class="tab-content">
-          <span class="field-label">Rutas y Almacenamiento</span>
-          <div class="settings-group">
-            <div class="settings-row">
-              <div>
-                <strong style="font-size: 13.5px; display: block;">Carpeta de salida predeterminada</strong>
-                <div id="settings-output-dir-display" class="file-size">Documentos\DocForge</div>
-              </div>
-              <div style="display: flex; gap: 8px;">
-                <button type="button" id="settings-choose-dir-btn" class="btn-secondary">Cambiar</button>
-                <button type="button" id="settings-reset-dir-btn" class="btn-secondary">Restaurar</button>
-              </div>
+            <div class="settings-footer-bar">
+              <button type="button" id="settings-reset-all-btn" class="btn-secondary">Restablecer</button>
+              <button type="button" id="settings-save-all-btn" class="btn-primary">Guardar cambios</button>
             </div>
-            <div class="settings-row">
-              <div>
-                <strong style="font-size: 13.5px; display: block;">Organizar automáticamente en subcarpetas por formato</strong>
-                <div class="file-size">Separa las salidas en \pdf, \png y \pdf-tools.</div>
-              </div>
-              <label class="toggle-switch">
-                <input type="checkbox" id="settings-organize-check" checked>
-                <span class="toggle-slider"></span>
-              </label>
-            </div>
-            <div class="settings-row">
-              <div>
-                <strong style="font-size: 13.5px; display: block;">Abrir carpeta de destino al finalizar cada tarea</strong>
-                <div class="file-size">Marca automáticamente la opción de apertura al terminar.</div>
-              </div>
-              <label class="toggle-switch">
-                <input type="checkbox" id="settings-open-after-check">
-                <span class="toggle-slider"></span>
-              </label>
-            </div>
-            <div class="path-preview-box">
-              <div class="path-tree-row"><span class="format-tag">PDF</span><span id="preview-path-pdf">Conversiones PDF: ...</span></div>
-              <div class="path-tree-row"><span class="format-tag">PNG</span><span id="preview-path-png">Conversiones PNG: ...</span></div>
-              <div class="path-tree-row"><span class="format-tag">TOOLS</span><span id="preview-path-pdftools">Herramientas PDF: ...</span></div>
-            </div>
-          </div>
+          </section>
 
-          <span class="field-label">Motor de Procesamiento Local</span>
-          <div class="settings-group">
-            <div class="settings-row">
-              <div>
-                <strong style="font-size: 13.5px; display: block;">Hilos de CPU máximos para lotes</strong>
-                <div class="file-size">Controla la concurrencia local en conversiones múltiples.</div>
-              </div>
-              <select id="settings-max-threads-select" style="width: auto; min-width: 140px;">
-                <option value="2">2 hilos</option>
-                <option value="4" selected>4 hilos</option>
-                <option value="8">8 hilos</option>
-              </select>
-            </div>
-            <div class="settings-row">
-              <div>
-                <strong style="font-size: 13.5px; display: block;">Aceleración por hardware (ONNX / GPU)</strong>
-                <div class="file-size">Acelera la segmentación local de fondos cuando esté disponible.</div>
-              </div>
-              <label class="toggle-switch">
-                <input type="checkbox" id="settings-hw-accel-check" checked>
-                <span class="toggle-slider"></span>
-              </label>
-            </div>
-            <div class="settings-row">
-              <div>
-                <strong style="font-size: 13.5px; display: block;">Calidad de imagen predeterminada</strong>
-                <div class="file-size">Valor inicial del compresor (<span id="settings-def-quality-val">80%</span>).</div>
-              </div>
-              <input type="range" id="settings-def-quality-slider" class="range-slider" min="10" max="100" step="5" value="80" style="width: 180px;">
-            </div>
-            <div class="settings-row">
-              <div>
-                <strong style="font-size: 13.5px; display: block;">Eliminar metadatos EXIF por defecto</strong>
-                <div class="file-size">Protege tu privacidad eliminando ubicación GPS y datos de cámara.</div>
-              </div>
-              <label class="toggle-switch">
-                <input type="checkbox" id="settings-strip-exif-check" checked>
-                <span class="toggle-slider"></span>
-              </label>
-            </div>
-          </div>
-
-          <span class="field-label">Apariencia, Privacidad y Diagnóstico</span>
-          <div class="settings-group">
-            <div class="settings-row">
-              <div>
-                <strong style="font-size: 13.5px; display: block;">Tema de la interfaz</strong>
-                <div class="file-size">Calibrated Slate (Oscuro / Claro / Sincronizado con Windows).</div>
-              </div>
-              <select id="settings-theme-select" style="width: auto; min-width: 170px;">
-                <option value="dark">Oscuro (Calibrated Slate)</option>
-                <option value="light">Claro (Calibrated Slate Light)</option>
-                <option value="system">Sistema (Windows)</option>
-              </select>
-            </div>
-            <div class="settings-row">
-              <div>
-                <strong style="font-size: 13.5px; display: block;">Idioma de la interfaz</strong>
-                <div class="file-size">100% Offline · Sin telemetría ni conexiones en segundo plano.</div>
-              </div>
-              <select id="settings-language-select" style="width: auto; min-width: 170px;">
-                <option value="es">Español (ES)</option>
-                <option value="en">English (EN)</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="settings-group">
-            <div class="settings-row">
-              <div>
-                <strong style="font-size: 13.5px; display: block;">Logs sanitizados y actualizaciones</strong>
-                <div class="file-size">Exporta un reporte sin datos personales o busca versiones en GitHub.</div>
-              </div>
-              <div style="display: flex; gap: 8px;">
-                <button type="button" id="settings-export-diag-btn" class="btn-secondary">
-                  <img src="assets/icons/dark/act_diagnostics.svg" data-theme-icon="act_diagnostics.svg" alt="" class="theme-icon-sm">
-                  <span>Exportar diagnóstico</span>
-                </button>
-                <button type="button" id="settings-check-update-btn" class="btn-secondary">
-                  <img src="assets/icons/dark/act_update.svg" data-theme-icon="act_update.svg" alt="" class="theme-icon-sm">
-                  <span>Buscar actualizaciones</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="settings-footer-bar">
-            <button type="button" id="settings-reset-all-btn" class="btn-secondary">Restablecer valores</button>
-            <button type="button" id="settings-save-all-btn" class="btn-primary">Guardar cambios</button>
-          </div>
-        </section>
-
-        <!-- TAB 5: ACERCA DE -->
-        <section id="tab-about" class="tab-content">
-          <div class="card">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
-              <div style="display: flex; align-items: center; gap: 14px;">
-                <img src="assets/logo/docforge_logo_dark.png" data-theme-logo="true" alt="DocForge" style="width: 52px; height: 52px; border-radius: 10px; border: 1px solid var(--outline-variant);">
+          <!-- TAB 5: ACERCA DE -->
+          <section id="tab-about" class="tab-content">
+            <div class="about-header-card">
+              <div class="inline-row" style="gap: 14px;">
+                <div id="about-app-icon" class="about-brand-icon" aria-hidden="true"></div>
                 <div>
-                  <h3 class="section-title">DocForge Desktop</h3>
-                  <span id="about-version-label" class="file-size">Versión v1.5.0 • Software Libre (MIT)</span>
+                  <h2 style="font-family: var(--font-display); font-size: 16px; font-weight: 600;">DocForge</h2>
+                  <span id="about-version-label" class="mono-text" style="color: var(--ink-muted);">v1.6.0 · Licencia MIT</span>
                 </div>
               </div>
-              <span class="mono-badge" style="color: var(--success);">100% OFFLINE · CERO TELEMETRÍA</span>
+              <span class="mono-badge">Offline</span>
             </div>
-          </div>
 
-          <span class="field-label">Motores y Dependencias Locales</span>
-          <div class="about-engines-list">
-            <div class="about-engine-row">
-              <div><strong style="font-size: 13px;">PyMuPDF (PDFium)</strong><div class="file-size">Renderizado, división, compresión y extracción PDF de alto rendimiento</div></div>
-              <span class="mono-badge" style="color: var(--success);">ACTIVO</span>
+            <div class="settings-section">
+              <span class="section-label">Motores locales incluidos</span>
+              <div class="about-engines-list">
+                <div class="about-engine-row">
+                  <div><strong style="font-size: 13px;">PyMuPDF</strong><div class="file-size">Lectura, división, compresión y extracción de PDFs.</div></div>
+                  <span class="mono-badge">Local</span>
+                </div>
+                <div class="about-engine-row">
+                  <div><strong style="font-size: 13px;">Pillow + pillow-heif</strong><div class="file-size">Conversión, compresión y soporte HEIC / WEBP / TIFF.</div></div>
+                  <span class="mono-badge">Local</span>
+                </div>
+                <div class="about-engine-row">
+                  <div><strong style="font-size: 13px;">ONNX Runtime</strong><div class="file-size">Eliminación de fondo con canal alfa.</div></div>
+                  <span class="mono-badge">Local</span>
+                </div>
+                <div class="about-engine-row">
+                  <div><strong style="font-size: 13px;">RapidOCR</strong><div class="file-size">Reconocimiento óptico de texto sobre documentos escaneados.</div></div>
+                  <span class="mono-badge">Local</span>
+                </div>
+              </div>
             </div>
-            <div class="about-engine-row">
-              <div><strong style="font-size: 13px;">Pillow + pillow-heif</strong><div class="file-size">Conversión sin pérdida, compresión inteligente y soporte HEIC/WEBP</div></div>
-              <span class="mono-badge" style="color: var(--success);">ACTIVO</span>
-            </div>
-            <div class="about-engine-row">
-              <div><strong style="font-size: 13px;">ONNX Runtime (IA Local)</strong><div class="file-size">Segmentación local de fondos con canal alfa transparente</div></div>
-              <span class="mono-badge" style="color: var(--success);">ACTIVO</span>
-            </div>
-            <div class="about-engine-row">
-              <div><strong style="font-size: 13px;">RapidOCR Engine</strong><div class="file-size">Reconocimiento óptico de caracteres offline sobre PDFs escaneados</div></div>
-              <span class="mono-badge" style="color: var(--success);">ACTIVO</span>
-            </div>
-          </div>
 
-          <span class="field-label">Privacidad y Arquitectura</span>
-          <div class="card about-privacy-grid">
-            <p style="font-size: 13px; color: var(--on-surface-variant); line-height: 1.55;">
-              Todos tus documentos e imágenes se procesan íntegramente en tu equipo mediante Python y PyWebView. Ningún archivo, metadato ni registro sale hacia servidores externos.
-            </p>
-            <div class="about-metrics-box">
-              <div class="about-metric-row"><span>Conexiones salientes:</span><strong style="color: var(--success);">0</strong></div>
-              <div class="about-metric-row"><span>Telemetría:</span><strong style="color: var(--success);">DESACTIVADA</strong></div>
-              <div class="about-metric-row"><span>Ejecución:</span><strong style="color: var(--primary);">100% LOCAL</strong></div>
+            <div class="inline-row" style="flex-wrap: wrap;">
+              <button type="button" id="about-mit-btn" class="btn-secondary">Ver licencia MIT</button>
+              <button type="button" id="about-diag-btn" class="btn-secondary">
+                <span data-ui-icon="diagnostics"></span>
+                <span>Exportar diagnóstico</span>
+              </button>
+              <button type="button" id="about-github-btn" class="btn-primary" onclick="window.open('https://github.com/SirDurand1708/DocForge')">Repositorio en GitHub</button>
             </div>
-          </div>
-
-          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <button type="button" id="about-mit-btn" class="btn-secondary">Ver Licencia MIT</button>
-            <button type="button" id="about-diag-btn" class="btn-secondary">
-              <img src="assets/icons/dark/act_diagnostics.svg" data-theme-icon="act_diagnostics.svg" alt="" class="theme-icon-sm">
-              <span>Exportar diagnóstico (.log)</span>
-            </button>
-            <button type="button" id="about-github-btn" class="btn-primary" onclick="window.open('https://github.com/SirDurand1708/DocForge')">Repositorio en GitHub</button>
-          </div>
-        </section>
+          </section>
+        </div>
       </main>
+
+      <!-- Barra inferior global (64px) -->
+      <footer class="app-footer">
+        <div class="footer-left">
+          <div class="footer-dest">
+            <span class="footer-dest-label">Guardar en:</span>
+            <span id="conv-dest-path" class="footer-dest-path">Documentos\DocForge</span>
+            <button type="button" id="footer-change-dir-btn" class="btn-link">Cambiar</button>
+          </div>
+          <span class="footer-sep" aria-hidden="true"></span>
+          <label class="footer-check" for="conv-open-folder-check">
+            <input type="checkbox" id="conv-open-folder-check">
+            <span>Abrir carpeta al terminar</span>
+          </label>
+          <input type="checkbox" id="conv-batch-open-folder-check" hidden>
+        </div>
+
+        <div class="footer-right">
+          <span id="conv-dest-free" class="sr-only"></span>
+          <span id="sidebar-version-label" class="footer-version">Offline · v1.6.0</span>
+          <button type="button" id="conv-batch-cancel-btn" class="btn-secondary btn-danger-outline" style="display: none;">Cancelar</button>
+          <button type="button" id="conv-start-btn" class="btn-primary" style="display: none;">Convertir</button>
+          <button type="button" id="conv-batch-start-btn" class="btn-primary" style="display: none;">Convertir lote</button>
+        </div>
+      </footer>
     </div>
   </div>
 
-  <!-- Modal Licencia MIT -->
-  <div id="mit-modal" class="modal-backdrop">
-    <div class="modal-card">
-      <div class="modal-head">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <strong>Licencia MIT — DocForge</strong>
-          <span class="mono-badge">OPEN SOURCE · LOCAL</span>
-        </div>
-        <button type="button" id="mit-close-x" class="btn-secondary">Cerrar</button>
+  <!-- Modal nativo: Licencia MIT -->
+  <dialog id="mit-modal" class="df-dialog" closedby="any">
+    <div class="dialog-head">
+      <div class="inline-row">
+        <strong style="font-size: 13.5px;">Licencia MIT — DocForge</strong>
+        <span class="mono-badge">MIT</span>
       </div>
-      <div class="modal-body">
-        <pre id="mit-license-text" class="mit-pre">MIT License
+      <button type="button" id="mit-close-x" class="btn-quiet">Cerrar</button>
+    </div>
+    <div class="dialog-body">
+      <pre id="mit-license-text" class="mit-pre">MIT License
 
 Copyright (c) DocForge Contributors
 
@@ -946,85 +995,85 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.</pre>
-      </div>
-      <div class="modal-foot" style="justify-content: space-between; align-items: center;">
-        <span class="file-size">Verificación local · Sin dependencias propietarias</span>
-        <div style="display: flex; gap: 8px;">
-          <button type="button" id="mit-copy-btn" class="btn-secondary">Copiar texto</button>
-          <button type="button" id="mit-close-btn" class="btn-primary">Entendido</button>
-        </div>
-      </div>
     </div>
-  </div>
+    <div class="dialog-foot">
+      <button type="button" id="mit-copy-btn" class="btn-secondary">
+        <span data-ui-icon="copy"></span>
+        <span>Copiar texto</span>
+      </button>
+      <button type="button" id="mit-close-btn" class="btn-primary">Cerrar</button>
+    </div>
+  </dialog>
 
-  <!-- Modal Detalle de Error -->
-  <div id="error-modal" class="modal-backdrop">
-    <div class="modal-card modal-lg">
-      <div class="modal-head">
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <img src="assets/icons/dark/error.png" data-theme-icon="error" alt="" style="width: 24px; height: 24px; border-radius: 5px;">
-          <div>
-            <strong style="display: block;">Detalle Técnico del Error</strong>
-            <span id="err-modal-code" class="mono-badge" style="color: var(--error);">ERR_LOCAL_PROCESS</span>
-          </div>
+  <!-- Modal nativo: Detalle técnico de error -->
+  <dialog id="error-modal" class="df-dialog dialog-lg" closedby="any">
+    <div class="dialog-head">
+      <div class="inline-row" style="gap: 10px;">
+        <span data-ui-icon="error" style="color: var(--error); display: flex;"></span>
+        <div>
+          <strong style="font-size: 13.5px; display: block;">Detalle técnico del error</strong>
+          <span id="err-modal-code" class="mono-badge is-error">ERR_LOCAL_PROCESS</span>
         </div>
-        <button type="button" id="err-close-x" class="btn-secondary">Cerrar</button>
       </div>
-      <div class="modal-body">
-        <div class="modal-grid-2">
-          <div class="modal-meta-item"><span class="field-label">Archivo origen</span><span id="err-modal-file">--</span></div>
-          <div class="modal-meta-item"><span class="field-label">Motor</span><span id="err-modal-engine">DocForge Local Engine</span></div>
-          <div class="modal-meta-item"><span class="field-label">Ruta</span><span id="err-modal-path">--</span></div>
-          <div class="modal-meta-item"><span class="field-label">Fecha / Hora</span><span id="err-modal-time">--</span></div>
-        </div>
-        <span class="field-label" style="display: block; margin-bottom: 6px;">Traza técnica (stdout · stderr)</span>
-        <pre id="err-modal-trace" class="mit-pre" style="max-height: 180px;"></pre>
+      <button type="button" id="err-close-x" class="btn-quiet">Cerrar</button>
+    </div>
+    <div class="dialog-body">
+      <div class="modal-grid-2">
+        <div class="modal-meta-item"><span class="field-label">Archivo</span><span id="err-modal-file">--</span></div>
+        <div class="modal-meta-item"><span class="field-label">Motor</span><span id="err-modal-engine">DocForge Local Engine</span></div>
+        <div class="modal-meta-item"><span class="field-label">Ruta</span><span id="err-modal-path">--</span></div>
+        <div class="modal-meta-item"><span class="field-label">Fecha</span><span id="err-modal-time">--</span></div>
       </div>
-      <div class="modal-foot" style="justify-content: space-between;">
-        <button type="button" id="err-copy-btn" class="btn-secondary">Copiar diagnóstico</button>
-        <div style="display: flex; gap: 8px;">
-          <button type="button" id="err-retry-btn" class="btn-secondary">Reintentar</button>
-          <button type="button" id="err-close-btn" class="btn-primary">Cerrar</button>
-        </div>
+      <div class="field-group">
+        <span class="field-label">Traza técnica</span>
+        <pre id="err-modal-trace" class="mit-pre"></pre>
       </div>
     </div>
-  </div>
+    <div class="dialog-foot">
+      <button type="button" id="err-copy-btn" class="btn-secondary">
+        <span data-ui-icon="copy"></span>
+        <span>Copiar diagnóstico</span>
+      </button>
+      <div class="inline-row">
+        <button type="button" id="err-retry-btn" class="btn-secondary">Reintentar</button>
+        <button type="button" id="err-close-btn" class="btn-primary">Cerrar</button>
+      </div>
+    </div>
+  </dialog>
 
-  <!-- Modal Actualización Disponible / Lista para Reiniciar -->
-  <div id="update-modal" class="modal-backdrop">
-    <div class="modal-card">
-      <div class="modal-head">
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <img src="assets/icons/dark/act_update.svg" data-theme-icon="act_update.svg" alt="" style="width: 24px; height: 24px;">
-          <div>
-            <strong id="upd-modal-title" style="display: block;">Actualización Disponible</strong>
-            <span id="upd-modal-badge" class="mono-badge" style="color: var(--primary);">VERIFICACIÓN SHA-256</span>
-          </div>
-        </div>
-        <button type="button" id="upd-close-x" class="btn-secondary">Cerrar</button>
-      </div>
-      <div class="modal-body">
-        <div class="modal-grid-2">
-          <div class="modal-meta-item"><span class="field-label">Versión actual</span><span id="upd-curr-ver">v1.5.0</span></div>
-          <div class="modal-meta-item"><span class="field-label">Nueva versión</span><span id="upd-new-ver" style="color: var(--success);">v1.4.1</span></div>
-        </div>
-        <div id="upd-notes" class="mit-pre" style="max-height: 150px;"></div>
-        <div id="upd-progress-wrap" style="display: none; margin-top: 12px;">
-          <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px;">
-            <span id="upd-progress-text">Descargando paquete...</span>
-            <span id="upd-progress-pct" class="mono-badge">0%</span>
-          </div>
-          <div class="progress-track">
-            <div id="upd-progress-fill" class="progress-fill"></div>
-          </div>
+  <!-- Modal nativo: Actualización -->
+  <dialog id="update-modal" class="df-dialog" closedby="any">
+    <div class="dialog-head">
+      <div class="inline-row" style="gap: 10px;">
+        <span data-ui-icon="update" style="display: flex;"></span>
+        <div>
+          <strong id="upd-modal-title" style="font-size: 13.5px; display: block;">Actualización disponible</strong>
+          <span id="upd-modal-badge" class="mono-badge">SHA-256</span>
         </div>
       </div>
-      <div class="modal-foot" style="justify-content: space-between;">
-        <button type="button" id="upd-later-btn" class="btn-secondary">Más tarde</button>
-        <button type="button" id="upd-action-btn" class="btn-primary">Descargar y Actualizar</button>
+      <button type="button" id="upd-close-x" class="btn-quiet">Cerrar</button>
+    </div>
+    <div class="dialog-body">
+      <div class="modal-grid-2">
+        <div class="modal-meta-item"><span class="field-label">Versión actual</span><span id="upd-curr-ver">v1.6.0</span></div>
+        <div class="modal-meta-item"><span class="field-label">Nueva versión</span><span id="upd-new-ver" style="color: var(--success);">v1.6.1</span></div>
+      </div>
+      <div id="upd-notes" class="mit-pre"></div>
+      <div id="upd-progress-wrap" style="display: none;">
+        <div class="modal-meta-row" style="margin-bottom: 6px;">
+          <span id="upd-progress-text">Descargando paquete...</span>
+          <span id="upd-progress-pct" class="mono-badge">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="upd-progress-fill" class="progress-fill"></div>
+        </div>
       </div>
     </div>
-  </div>
+    <div class="dialog-foot">
+      <button type="button" id="upd-later-btn" class="btn-secondary">Más tarde</button>
+      <button type="button" id="upd-action-btn" class="btn-primary">Descargar y actualizar</button>
+    </div>
+  </dialog>
 
   <script type="module" src="js/main.js"></script>
 </body>

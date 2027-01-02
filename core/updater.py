@@ -14,7 +14,7 @@ from typing import Any, Callable, Dict, Optional, Tuple
 
 _logger = logging.getLogger("DocForge")
 
-APP_VERSION = "1.5.0"
+APP_VERSION = "1.6.0"
 GITHUB_RELEASES_API = "https://api.github.com/repos/SirDurand1708/DocForge/releases/latest"
 TEMP_FOLDER = Path(tempfile.gettempdir()) / "DocForge"
 

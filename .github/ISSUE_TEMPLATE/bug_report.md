@@ -20,7 +20,7 @@ Una descripción clara y concisa de lo que ocurre.
 Una descripción clara de lo que esperabas que sucediera.
 
 ## 💻 Entorno del Sistema
-- **Versión de DocForge:** [ej: 1.5.0]
+- **Versión de DocForge:** [ej: 1.6.0]
 - **Modo:** [Portable (.zip) / Instalador (.exe) / Código Fuente (Python)]
 - **Sistema Operativo:** [Windows 10 / Windows 11]
 - **Formato del archivo de entrada:** [ej: .xlsx, .pdf, .docx, .png]

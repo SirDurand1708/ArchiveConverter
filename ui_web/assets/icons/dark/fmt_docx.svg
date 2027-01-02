@@ -1,7 +1,0 @@
-﻿<svg fill="none" height="48" viewBox="0 0 48 48" width="48" xmlns="http://www.w3.org/2000/svg">
-<path d="M12 6H29L36 13V40C36 41.1046 35.1046 42 34 42H12C10.8954 42 10 41.1046 10 40V8C10 6.89543 10.8954 6 12 6Z" fill="#2F81F7" fill-opacity="0.15" stroke="#8b949e" stroke-linejoin="round" stroke-width="1.5"></path>
-<path d="M29 6V13H36" stroke="#8b949e" stroke-linejoin="round" stroke-width="1.5"></path>
-<path d="M15 15H24M15 19H31M15 23H28" stroke="#e6edf3" stroke-linecap="round" stroke-width="1.5"></path>
-<rect fill="#2F81F7" fill-opacity="0.15" height="10" rx="2" stroke="#2F81F7" stroke-width="1.5" width="22" x="13" y="27"></rect>
-<text fill="#e6edf3" font-family="JetBrains Mono, monospace" font-size="6.8" font-weight="600" letter-spacing="0.03em" text-anchor="middle" x="24" y="34">DOCX</text>
-</svg>

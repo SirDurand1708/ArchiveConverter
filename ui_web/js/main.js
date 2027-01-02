@@ -1,6 +1,8 @@
-/** Punto de entrada único del frontend DocForge (ES Module). */
+/** Punto de entrada del frontend DocForge — Grafito Mate de Oficina (ES Module). */
 
 import { api, state } from "./state.js";
+import { BRAND_SVGS } from "./svg_catalog.js";
+import { clearEl, createFormatIcon, createPdfToolIcon, createSvgFromStatic, createUiIcon, showToast } from "./dom_utils.js";
 import { initTooltips, hideTooltip } from "./tooltip.js";
 import {
   clearConverterSelection,
@@ -9,48 +11,85 @@ import {
   registerNavSwitcher,
   routeDetailsToConverter,
   setConverterMode,
+  syncFooterButtons,
 } from "./converter.js";
 import { initPdfTools, clearCurrentPdfTool, handleDroppedPdfPaths, showPdfHub } from "./pdf_tools.js";
-import { initSettingsListeners, loadSettingsView } from "./settings.js";
+import { applyTheme, initSettingsListeners, loadSettingsView, refreshOutputPreview } from "./settings.js";
 import { clearHistory, initHistoryListeners, refreshHistoryUI } from "./history.js";
-import { showToast } from "./dom_utils.js";
 
 const TOPBAR_COPY = {
-  "converter-files": {
-    title: "Convertir Archivos",
-    badge: "ARCHIVOS",
-    subtitle: "Convierte PDF, Word, Excel y PowerPoint localmente",
-  },
-  "converter-images": {
-    title: "Convertir IMG",
-    badge: "MÓDULO DE IMAGEN",
-    subtitle: "Convierte imágenes, optimiza peso o quita el fondo localmente",
-  },
-  "pdf-tools": {
-    title: "Herramientas PDF",
-    badge: "MÓDULO PDF LOCAL",
-    subtitle: "9 utilidades locales para manipular y proteger documentos PDF",
-  },
-  history: {
-    title: "Historial",
-    badge: "REGISTRO LOCAL",
-    subtitle: "Archivos procesados en esta sesión",
-  },
-  settings: {
-    title: "Ajustes",
-    badge: "CONFIGURACIÓN",
-    subtitle: "Configuración de rutas, apariencia y diagnóstico",
-  },
-  about: {
-    title: "Acerca de",
-    badge: "INFORMACIÓN DEL SISTEMA",
-    subtitle: "Información de versión y arquitectura local",
-  },
+  "converter-files": { title: "Convertir archivos", badge: "" },
+  "converter-images": { title: "Convertir imágenes", badge: "" },
+  "pdf-tools": { title: "Herramientas PDF", badge: "" },
+  history: { title: "Historial", badge: "" },
+  settings: { title: "Ajustes", badge: "" },
+  about: { title: "Acerca de", badge: "" },
 };
 
 let lastErrorRetry = null;
 
-export function openErrorModal({ code = "ERR_LOCAL_PROCESS", file = "--", engine = "DocForge Local Engine", path = "--", trace = "" } = {}, onRetry = null) {
+function hydrateStaticIcons() {
+  for (const el of document.querySelectorAll("[data-ui-icon]")) {
+    const key = el.dataset.uiIcon;
+    if (!key) continue;
+    clearEl(el);
+    el.appendChild(createUiIcon(key, el.classList.contains("is-spinning") ? "ui-svg" : "ui-svg"));
+  }
+  for (const el of document.querySelectorAll("[data-fmt-icon]")) {
+    const key = el.dataset.fmtIcon;
+    if (!key) continue;
+    clearEl(el);
+    el.appendChild(createFormatIcon(key, "fmt-svg-lg"));
+  }
+  for (const el of document.querySelectorAll("[data-pdf-icon]")) {
+    const key = el.dataset.pdfIcon;
+    if (!key) continue;
+    clearEl(el);
+    el.appendChild(createPdfToolIcon(key, "pdf-tool-svg"));
+  }
+  const appIconSlot = document.getElementById("about-app-icon");
+  if (appIconSlot) {
+    clearEl(appIconSlot);
+    appIconSlot.appendChild(createSvgFromStatic(BRAND_SVGS.app_icon));
+  }
+}
+
+function attachDialogBackdropFallback(dialog) {
+  if (!dialog) return;
+  // Respaldo para motores Chromium/WebView2 sin soporte nativo de closedby="any"
+  if (!("closedBy" in HTMLDialogElement.prototype)) {
+    dialog.addEventListener("click", (e) => {
+      if (e.target === dialog && dialog.open) {
+        const rect = dialog.getBoundingClientRect();
+        const inside =
+          rect.top <= e.clientY &&
+          e.clientY <= rect.top + rect.height &&
+          rect.left <= e.clientX &&
+          e.clientX <= rect.left + rect.width;
+        if (!inside) dialog.close();
+      }
+    });
+  }
+}
+
+function openDialog(dialog) {
+  if (!dialog) return;
+  if (typeof dialog.showModal === "function" && !dialog.open) {
+    dialog.showModal();
+  }
+}
+
+function closeDialog(dialog) {
+  if (!dialog) return;
+  if (typeof dialog.close === "function" && dialog.open) {
+    dialog.close();
+  }
+}
+
+export function openErrorModal(
+  { code = "ERR_LOCAL_PROCESS", file = "--", engine = "DocForge Local Engine", path = "--", trace = "" } = {},
+  onRetry = null
+) {
   const modal = document.getElementById("error-modal");
   if (!modal) return;
   lastErrorRetry = onRetry;
@@ -62,11 +101,11 @@ export function openErrorModal({ code = "ERR_LOCAL_PROCESS", file = "--", engine
   set("err-modal-file", file);
   set("err-modal-engine", engine);
   set("err-modal-path", path);
-  set("err-modal-time", new Date().toLocaleString());
+  set("err-modal-time", new Date().toLocaleString("es-ES"));
   set("err-modal-trace", trace || "Sin traza adicional.");
   const retryBtn = document.getElementById("err-retry-btn");
   if (retryBtn) retryBtn.style.display = onRetry ? "inline-flex" : "none";
-  modal.style.display = "flex";
+  openDialog(modal);
 }
 
 let bootstrapped = false;
@@ -80,11 +119,17 @@ export function switchNav(navName) {
   const copy = TOPBAR_COPY[navName];
   if (copy) {
     const titleEl = document.getElementById("topbar-title");
-    const subEl = document.getElementById("topbar-subtitle");
     const badgeEl = document.getElementById("topbar-badge");
     if (titleEl) titleEl.textContent = copy.title;
-    if (subEl) subEl.textContent = copy.subtitle;
-    if (badgeEl) badgeEl.textContent = copy.badge;
+    if (badgeEl) {
+      badgeEl.textContent = copy.badge;
+      badgeEl.style.display = copy.badge ? "inline-flex" : "none";
+    }
+  }
+
+  const clearHistBtn = document.getElementById("history-clear-btn");
+  if (clearHistBtn) {
+    clearHistBtn.style.display = navName === "history" ? "inline-flex" : "none";
   }
 
   const isConv = navName === "converter-files" || navName === "converter-images";
@@ -97,12 +142,15 @@ export function switchNav(navName) {
     setConverterMode("files");
   } else if (navName === "converter-images") {
     setConverterMode("images");
-  } else if (navName === "pdf-tools") {
-    showPdfHub();
-  } else if (navName === "history") {
-    refreshHistoryUI();
-  } else if (navName === "settings") {
-    loadSettingsView();
+  } else {
+    syncFooterButtons("hidden");
+    if (navName === "pdf-tools") {
+      showPdfHub();
+    } else if (navName === "history") {
+      refreshHistoryUI();
+    } else if (navName === "settings") {
+      loadSettingsView();
+    }
   }
 }
 
@@ -119,6 +167,9 @@ async function bootstrap() {
   if (bootstrapped) return;
   bootstrapped = true;
 
+  hydrateStaticIcons();
+  applyTheme(state.settings.theme || "dark");
+
   registerNavSwitcher(switchNav);
   initTooltips();
   initConverter();
@@ -131,16 +182,23 @@ async function bootstrap() {
   }
   document.getElementById("history-clear-btn")?.addEventListener("click", clearHistory);
 
-  document.getElementById("conv-dest-chip")?.addEventListener("click", () => switchNav("settings"));
+  document.getElementById("footer-change-dir-btn")?.addEventListener("click", async () => {
+    const bridge = api();
+    if (!bridge) {
+      switchNav("settings");
+      return;
+    }
+    const res = await bridge.choose_default_output_dir();
+    if (res && res.status === "ok") {
+      state.settings = res.settings;
+      await refreshOutputPreview();
+      showToast("Carpeta de destino actualizada.", "success");
+    }
+  });
 
   const mitModal = document.getElementById("mit-modal");
-  const openMitModal = () => {
-    if (mitModal) mitModal.style.display = "flex";
-  };
-  const closeMitModal = () => {
-    if (mitModal) mitModal.style.display = "none";
-  };
-  document.getElementById("about-mit-btn")?.addEventListener("click", openMitModal);
+  attachDialogBackdropFallback(mitModal);
+  document.getElementById("about-mit-btn")?.addEventListener("click", () => openDialog(mitModal));
   document.getElementById("about-diag-btn")?.addEventListener("click", () => {
     document.getElementById("settings-export-diag-btn")?.click();
   });
@@ -149,55 +207,41 @@ async function bootstrap() {
     if (!txt) return;
     try {
       await navigator.clipboard.writeText(txt);
-      showToast("Texto de licencia MIT copiado.", "success");
+      showToast("Licencia MIT copiada.", "success");
     } catch {
       showToast("No se pudo copiar al portapapeles.", "warning");
     }
   });
-  document.getElementById("mit-close-x")?.addEventListener("click", closeMitModal);
-  document.getElementById("mit-close-btn")?.addEventListener("click", closeMitModal);
-  mitModal?.addEventListener("click", (e) => {
-    if (e.target === mitModal) closeMitModal();
-  });
+  document.getElementById("mit-close-x")?.addEventListener("click", () => closeDialog(mitModal));
+  document.getElementById("mit-close-btn")?.addEventListener("click", () => closeDialog(mitModal));
 
   const errModal = document.getElementById("error-modal");
-  const closeErrModal = () => {
-    if (errModal) errModal.style.display = "none";
-  };
-  document.getElementById("err-close-x")?.addEventListener("click", closeErrModal);
-  document.getElementById("err-close-btn")?.addEventListener("click", closeErrModal);
-  errModal?.addEventListener("click", (e) => {
-    if (e.target === errModal) closeErrModal();
-  });
+  attachDialogBackdropFallback(errModal);
+  document.getElementById("err-close-x")?.addEventListener("click", () => closeDialog(errModal));
+  document.getElementById("err-close-btn")?.addEventListener("click", () => closeDialog(errModal));
   document.getElementById("err-copy-btn")?.addEventListener("click", async () => {
     const txt = document.getElementById("err-modal-trace")?.textContent || "";
     try {
       await navigator.clipboard.writeText(txt);
-      showToast("Diagnóstico de error copiado.", "success");
+      showToast("Diagnóstico copiado.", "success");
     } catch {
       showToast("No se pudo copiar.", "warning");
     }
   });
   document.getElementById("err-retry-btn")?.addEventListener("click", () => {
-    closeErrModal();
+    closeDialog(errModal);
     if (typeof lastErrorRetry === "function") lastErrorRetry();
   });
 
   const updModal = document.getElementById("update-modal");
-  const closeUpdModal = () => {
-    if (updModal) updModal.style.display = "none";
-  };
-  document.getElementById("upd-close-x")?.addEventListener("click", closeUpdModal);
-  document.getElementById("upd-later-btn")?.addEventListener("click", closeUpdModal);
-  updModal?.addEventListener("click", (e) => {
-    if (e.target === updModal) closeUpdModal();
-  });
+  attachDialogBackdropFallback(updModal);
+  document.getElementById("upd-close-x")?.addEventListener("click", () => closeDialog(updModal));
+  document.getElementById("upd-later-btn")?.addEventListener("click", () => closeDialog(updModal));
 
   window.addEventListener("docforge:show-error", (e) => {
     openErrorModal(e.detail || {}, e.detail?.onRetry || null);
   });
 
-  // Captura de FileDrop nativo despachado por PyWebView DOMEventHandler
   window.addEventListener("docforge:files-dropped", async (e) => {
     const paths = (e.detail && e.detail.paths) || [];
     if (state.activeNav === "pdf-tools") {
@@ -231,13 +275,8 @@ async function bootstrap() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       hideTooltip();
-      for (const id of ["mit-modal", "error-modal", "update-modal"]) {
-        const modal = document.getElementById(id);
-        if (modal && modal.style.display === "flex") {
-          modal.style.display = "none";
-          return;
-        }
-      }
+      const anyOpenDialog = document.querySelector("dialog.df-dialog[open]");
+      if (anyOpenDialog) return;
       if (state.activeNav === "converter-files" || state.activeNav === "converter-images") {
         clearConverterSelection();
       } else if (state.activeNav === "pdf-tools") {
@@ -254,7 +293,7 @@ async function bootstrap() {
 
 window.addEventListener("pywebviewready", bootstrap);
 window.addEventListener("DOMContentLoaded", () => {
-  if (api()) bootstrap();
+  bootstrap();
 });
 
 window.onExternalFilesReceived = async () => {

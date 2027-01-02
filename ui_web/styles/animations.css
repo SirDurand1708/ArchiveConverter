@@ -1,71 +1,51 @@
-/* Animaciones restringidas a propiedades compuestas por GPU (transform, opacity) */
-.tab-content.active {
-  animation: dfFadeSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-}
+/*
+ * DocForge — Transiciones funcionales Grafito Mate (120ms ease-out)
+ * Sin animaciones decorativas continuas ni rebotes.
+ */
 
-.tool-panel.active {
-  animation: dfFadeSlideIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.df-tooltip {
-  transition: opacity 0.14s ease, transform 0.14s ease;
-}
-
-.progress-fill {
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.drawer {
-  transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.toast-item {
-  animation: dfToastIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes dfFadeSlideIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
+@keyframes df-spin {
   to {
-    opacity: 1;
-    transform: translateY(0);
+    transform: rotate(360deg);
   }
 }
 
-@keyframes dfToastIn {
-  from {
-    opacity: 0;
-    transform: translateX(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+.is-spinning {
+  animation: df-spin 0.9s linear infinite;
 }
 
-@keyframes dfIndeterminate {
+@keyframes df-indeterminate {
   0% {
-    transform: translateX(-100%);
+    transform: translateX(-100%) scaleX(0.35);
   }
   100% {
-    transform: translateX(240%);
+    transform: translateX(300%) scaleX(0.35);
   }
+}
+
+.progress-track.indeterminate .progress-fill {
+  animation: df-indeterminate 1.2s ease-in-out infinite;
+  transform-origin: left center;
+}
+
+@keyframes df-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.tab-content.active {
+  animation: df-fade-in var(--ease-state);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tab-content.active,
-  .tool-panel.active,
-  .toast-item,
-  .progress-track.indeterminate .progress-fill {
-    animation: none;
-  }
-  .df-tooltip,
-  .progress-fill,
-  .drawer,
-  .icon-btn,
-  .dropzone {
-    transition: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

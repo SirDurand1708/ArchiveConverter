@@ -1,5 +1,7 @@
 /** Utilidades seguras de construcción DOM (sin interpolación innerHTML con datos de usuario). */
 
+import { getFormatSvg, getPdfToolSvg, getUiSvg } from "./svg_catalog.js";
+
 export function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
   for (const [key, val] of Object.entries(attrs)) {
@@ -42,19 +44,11 @@ export function currentEffectiveTheme() {
   return document.documentElement.dataset.theme === "light" ? "light" : "dark";
 }
 
-export function createThemeIcon(iconName, className = "theme-icon", alt = "") {
-  const theme = currentEffectiveTheme();
-  const file = /\.(png|svg)$/i.test(iconName) ? iconName : `${iconName}.png`;
-  return el("img", {
-    src: `assets/icons/${theme}/${file}`,
-    alt,
-    className,
-    dataset: { themeIcon: iconName },
-  });
-}
-
 export function createSvgFromStatic(svgMarkup) {
-  let markup = svgMarkup.trim();
+  let markup = String(svgMarkup || "").trim();
+  if (!markup) {
+    return document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  }
   if (!markup.includes("xmlns=")) {
     markup = markup.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
   }
@@ -63,19 +57,97 @@ export function createSvgFromStatic(svgMarkup) {
   return document.importNode(svg, true);
 }
 
+export function createUiIcon(name, className = "ui-svg", ariaLabel = "") {
+  const markup = getUiSvg(name);
+  const svg = createSvgFromStatic(markup);
+  if (className) svg.setAttribute("class", className);
+  if (ariaLabel) {
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", ariaLabel);
+  } else {
+    svg.setAttribute("aria-hidden", "true");
+  }
+  return svg;
+}
+
+export function createFormatIcon(fmt, className = "fmt-svg", ariaLabel = "") {
+  const markup = getFormatSvg(fmt);
+  const svg = createSvgFromStatic(markup);
+  if (className) svg.setAttribute("class", className);
+  if (ariaLabel) {
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", ariaLabel);
+  } else {
+    svg.setAttribute("aria-hidden", "true");
+  }
+  return svg;
+}
+
+export function createPdfToolIcon(tool, className = "pdf-tool-svg", ariaLabel = "") {
+  const markup = getPdfToolSvg(tool);
+  const svg = createSvgFromStatic(markup);
+  if (className) svg.setAttribute("class", className);
+  if (ariaLabel) {
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", ariaLabel);
+  } else {
+    svg.setAttribute("aria-hidden", "true");
+  }
+  return svg;
+}
+
+const LEGACY_ICON_MAP = {
+  completado: "success",
+  error: "error",
+  alerta: "warning",
+  procesando: "loading",
+  offline_seguro: "offline",
+  convertir_archivos: "nav_files",
+  convertir_img: "nav_images",
+  herramientas_pdf: "nav_pdf",
+  historial: "nav_history",
+  ajustes: "nav_settings",
+  acerca_de: "nav_about",
+  carpeta_destino: "folder",
+  subir_archivo: "upload",
+  "act_remove_bg.svg": "remove_bg",
+  "act_compress_img.svg": "compress_img",
+  "act_diagnostics.svg": "diagnostics",
+  "act_update.svg": "update",
+  extraer_fotos: "extract",
+  ocr_local: "ocr",
+};
+
+export function createThemeIcon(iconName, className = "ui-svg", alt = "") {
+  const key = String(iconName || "").replace(/\.(png|svg)$/i, "");
+  const uiKey = LEGACY_ICON_MAP[iconName] || LEGACY_ICON_MAP[key];
+  if (uiKey) {
+    if (uiKey === "extract" || uiKey === "ocr") {
+      return createPdfToolIcon(uiKey, className, alt);
+    }
+    return createUiIcon(uiKey, className, alt);
+  }
+  const fmtMatch = /^fmt_([a-z0-9]+)$/i.exec(key);
+  if (fmtMatch) {
+    return createFormatIcon(fmtMatch[1], className, alt);
+  }
+  return createUiIcon("nav_files", className, alt);
+}
+
 export function showToast(message, type = "info", durationMs = 3500) {
   const container = document.getElementById("toast-container");
   if (!container) return;
 
-  const toast = el("div", { className: `toast-item ${type}` }, [
-    el("span", { text: message, style: "flex: 1;" }),
+  const iconName = type === "success" ? "success" : type === "error" ? "error" : type === "warning" ? "warning" : "nav_about";
+  const toast = el("div", { className: `toast-item ${type}`, role: "status" }, [
+    createUiIcon(iconName, "ui-svg toast-icon"),
+    el("span", { text: message, className: "toast-msg" }),
     el("button", {
       type: "button",
-      className: "btn-secondary",
-      text: "✕",
-      style: "padding: 2px 7px; font-size: 11px;",
+      className: "btn-icon-quiet",
+      "aria-label": "Cerrar notificación",
       onclick: () => toast.remove(),
-    }),
+    }, [createUiIcon("error", "ui-svg-sm")]),
   ]);
   container.appendChild(toast);
   setTimeout(() => {

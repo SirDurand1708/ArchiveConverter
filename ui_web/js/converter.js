@@ -1,23 +1,22 @@
-/** Controlador unificado para "Convertir Archivos" y "Convertir IMG" con auto-enrutamiento por tipo. */
+/** Controlador unificado para "Archivos" e "Imágenes" (Grafito Mate de Oficina). */
 
 import { api, currentSession, isImageExtension, state } from "./state.js";
-import { clearEl, createSvgFromStatic, createThemeIcon, el, showToast } from "./dom_utils.js";
-import { FORMAT_META, FORMAT_PNG_ICONS, FORMAT_THEME_ICONS, getFormatSvg } from "./icons.js";
+import { clearEl, createFormatIcon, createUiIcon, el, showToast } from "./dom_utils.js";
+import { FORMAT_META } from "./icons.js";
 import { refreshHistoryUI } from "./history.js";
+import { updateFooterDestination } from "./settings.js";
 
 const MODE_COPY = {
   files: {
-    title: "Convertir Archivos",
-    subtitle: "Convierte PDF, Word, Excel y PowerPoint localmente. Los resultados se organizan en Documentos\\DocForge.",
+    title: "Convertir archivos",
     dropTitle: "Arrastra tus documentos aquí",
-    dropDesc: "Soporta PDF, Word (.docx), Excel (.xlsx/.xls) y PowerPoint (.pptx/.ppt) — individuales o lotes de 100+",
+    dropDesc: "PDF, DOCX, XLSX, XLS, PPTX, PPT y TXT — individual o en lote.",
     btnLabel: "Seleccionar archivo(s)",
   },
   images: {
-    title: "Convertir IMG",
-    subtitle: "Convierte imágenes, fotos de iPhone (HEIC), comprime peso o quita el fondo con IA localmente.",
+    title: "Convertir imágenes",
     dropTitle: "Arrastra tus imágenes aquí",
-    dropDesc: "Soporta PNG, JPG, WebP, BMP, TIFF, GIF, ICO y HEIC/HEIF — individuales o lotes de 100+",
+    dropDesc: "PNG, JPG, WEBP, HEIC, BMP, ICO y TIFF — individual o en lote.",
     btnLabel: "Seleccionar imagen(es)",
   },
 };
@@ -25,9 +24,39 @@ const MODE_COPY = {
 let thumbObserver = null;
 const pendingThumbTimers = new Map();
 let navSwitcher = null;
+let batchStartMs = 0;
 
 export function registerNavSwitcher(fn) {
   navSwitcher = fn;
+}
+
+export function syncFooterButtons(viewMode) {
+  const singleBtn = document.getElementById("conv-start-btn");
+  const batchBtn = document.getElementById("conv-batch-start-btn");
+  const cancelBtn = document.getElementById("conv-batch-cancel-btn");
+  const sess = currentSession();
+
+  if (singleBtn) {
+    singleBtn.style.display = viewMode === "single" ? "inline-flex" : "none";
+    if (viewMode === "single" && sess.selectedFormat) {
+      singleBtn.textContent = `Convertir a ${sess.selectedFormat.toUpperCase()}`;
+      singleBtn.disabled = false;
+    } else if (viewMode === "single") {
+      singleBtn.textContent = "Convertir";
+      singleBtn.disabled = true;
+    }
+  }
+  if (batchBtn) {
+    batchBtn.style.display = viewMode === "batch" ? "inline-flex" : "none";
+    if (viewMode === "batch") {
+      const count = sess.batchFiles.length;
+      batchBtn.textContent = count > 0 ? `Convertir ${count} archivos` : "Convertir lote";
+      batchBtn.disabled = !sess.selectedFormat || count === 0;
+    }
+  }
+  if (cancelBtn) {
+    cancelBtn.style.display = viewMode === "batch-running" ? "inline-flex" : "none";
+  }
 }
 
 function getThumbObserver() {
@@ -65,7 +94,7 @@ function getThumbObserver() {
   return thumbObserver;
 }
 
-function renderFormatButtons(containerId, targets, titleId, descId) {
+function renderFormatButtons(containerId, targets, titleId, descId, isBatch = false) {
   const container = document.getElementById(containerId);
   const titleEl = document.getElementById(titleId);
   const descEl = document.getElementById(descId);
@@ -76,7 +105,9 @@ function renderFormatButtons(containerId, targets, titleId, descId) {
   if (!targets || targets.length === 0) {
     sess.selectedFormat = null;
     if (titleEl) titleEl.textContent = "Sin formatos compatibles en común";
-    if (descEl) descEl.textContent = "Selecciona archivos compatibles para ver los formatos de salida.";
+    if (descEl) descEl.textContent = "";
+    updateFooterDestination("");
+    syncFooterButtons(isBatch ? "batch" : "single");
     return;
   }
 
@@ -85,114 +116,61 @@ function renderFormatButtons(containerId, targets, titleId, descId) {
   }
 
   const updateHeader = (fmt) => {
-    const meta = FORMAT_META[fmt] || { label: fmt.toUpperCase(), desc: "Formato de salida" };
-    if (titleEl) titleEl.textContent = `Convertir a: ${meta.label}`;
-    if (descEl) descEl.textContent = meta.desc;
+    const meta = FORMAT_META[fmt] || { label: fmt.toUpperCase(), desc: "", folder: fmt };
+    if (titleEl) titleEl.textContent = isBatch ? "Formato de salida común" : "Formato de salida";
+    if (descEl) descEl.textContent = meta.desc || "";
+    updateFooterDestination(meta.folder || fmt);
+    syncFooterButtons(isBatch ? "batch" : "single");
   };
 
   updateHeader(sess.selectedFormat);
 
-  const useRichCards = containerId === "conv-format-icons" && state.converterMode === "files";
-  const useImgGrid = state.converterMode === "images";
-  container.className = useRichCards ? "format-cards-grid" : useImgGrid ? "img-format-grid" : "icon-grid";
-
   for (const fmt of targets) {
-    const meta = FORMAT_META[fmt] || { label: fmt.toUpperCase(), subtitle: "Formato", desc: "Formato de salida", foot: fmt.toUpperCase() };
+    const meta = FORMAT_META[fmt] || { label: fmt.toUpperCase(), subtitle: "Formato", desc: "" };
     const isActive = fmt === sess.selectedFormat;
-    const themeIcon = FORMAT_THEME_ICONS[fmt];
-    const pngPath = FORMAT_PNG_ICONS[fmt];
 
-    const onSelect = () => {
-      sess.selectedFormat = fmt;
-      const selector = useRichCards ? ".format-card" : ".icon-btn";
-      for (const child of container.querySelectorAll(selector)) {
-        const active = child.dataset.format === fmt;
-        child.classList.toggle("active", active);
-        child.setAttribute("aria-pressed", active ? "true" : "false");
-      }
-      updateHeader(fmt);
-    };
-
-    if (useRichCards) {
-      const iconEl = themeIcon
-        ? createThemeIcon(themeIcon, "format-card-img", meta.label)
-        : pngPath
-          ? el("img", { src: pngPath, alt: meta.label, className: "format-card-img" })
-          : el("div", { className: "format-card-svg" }, [createSvgFromStatic(getFormatSvg(fmt))]);
-      const card = el(
-        "button",
-        {
-          type: "button",
-          className: `format-card${isActive ? " active" : ""}`,
-          "aria-label": meta.label,
-          "aria-pressed": isActive ? "true" : "false",
-          dataset: { format: fmt },
-          onclick: onSelect,
-        },
-        [
-          el("div", { className: "format-card-top" }, [
-            iconEl,
-            el("span", { className: "format-card-check", text: "✓" }),
-          ]),
-          el("div", { className: "format-card-head" }, [
-            el("span", { className: "format-card-title", text: meta.label }),
-            el("span", { className: "format-card-sub", text: meta.foot || fmt.toUpperCase() }),
-          ]),
-        ]
-      );
-      container.appendChild(card);
-    } else {
-      const btn = el("button", {
+    const tile = el(
+      "button",
+      {
         type: "button",
-        className: `icon-btn icon-btn-labeled${isActive ? " active" : ""}`,
-        "aria-label": meta.label,
+        className: `format-tile${isActive ? " active" : ""}`,
+        "aria-label": `${meta.label} — ${meta.subtitle}`,
         "aria-pressed": isActive ? "true" : "false",
-        dataset: { tooltip: meta.label, format: fmt },
-        onclick: onSelect,
-      });
-      if (themeIcon) {
-        btn.appendChild(createThemeIcon(themeIcon, "icon-tile-png", meta.label));
-      } else if (pngPath) {
-        btn.appendChild(el("img", { src: pngPath, alt: meta.label, className: "icon-tile-png" }));
-      } else {
-        btn.appendChild(el("div", { className: "icon-tile-svg" }, [createSvgFromStatic(getFormatSvg(fmt))]));
-      }
-      btn.appendChild(el("span", { className: "icon-btn-tag", text: fmt.toUpperCase() }));
-      container.appendChild(btn);
-    }
+        dataset: { format: fmt },
+        onclick: () => {
+          sess.selectedFormat = fmt;
+          for (const child of container.querySelectorAll(".format-tile")) {
+            const active = child.dataset.format === fmt;
+            child.classList.toggle("active", active);
+            child.setAttribute("aria-pressed", active ? "true" : "false");
+          }
+          updateHeader(fmt);
+        },
+      },
+      [
+        createFormatIcon(fmt, "fmt-svg format-tile-icon"),
+        el("span", { className: "format-tile-name", text: meta.label }),
+        el("span", { className: "format-tile-sub", text: meta.subtitle || meta.desc }),
+      ]
+    );
+    container.appendChild(tile);
   }
 }
 
 function updateSupportedStrip(visible, mode) {
   const strip = document.getElementById("conv-supported-strip");
-  const pills = document.getElementById("conv-supported-pills");
   const pasteBtn = document.getElementById("conv-paste-btn");
   const imgEmptyCards = document.getElementById("conv-img-empty-cards");
   if (pasteBtn) pasteBtn.style.display = mode === "images" ? "inline-flex" : "none";
   if (imgEmptyCards) imgEmptyCards.style.display = visible && mode === "images" ? "grid" : "none";
-  if (!strip || !pills) return;
-  strip.style.display = visible && mode !== "images" ? "flex" : "none";
-  if (!visible || mode === "images") return;
-  clearEl(pills);
-  pills.appendChild(el("span", { className: "field-label", text: "FORMATOS SOPORTADOS" }));
-  const items =
-    mode === "images"
-      ? [
-          ["PNG / JPG", "pptx"],
-          ["WEBP", "xlsx"],
-          ["HEIC / HEIF", "docx"],
-          ["TIFF / BMP / ICO", ""],
-        ]
-      : [
-          ["PDF", "pdf"],
-          ["DOCX", "docx"],
-          ["XLSX", "xlsx"],
-          ["XLS", ""],
-          ["PPTX", "pptx"],
-          ["PPT", ""],
-        ];
-  for (const [label, cls] of items) {
-    pills.appendChild(el("span", { className: `supported-pill${cls ? " " + cls : ""}`, text: label }));
+  if (strip) strip.style.display = visible && mode !== "images" ? "flex" : "none";
+}
+
+function resetTopbarBadge() {
+  const badgeEl = document.getElementById("topbar-badge");
+  if (badgeEl) {
+    badgeEl.textContent = "";
+    badgeEl.style.display = "none";
   }
 }
 
@@ -202,9 +180,9 @@ export async function renderConverterMode() {
   const sess = currentSession();
 
   const titleEl = document.getElementById("topbar-title");
-  const subEl = document.getElementById("topbar-subtitle");
   if (titleEl) titleEl.textContent = copy.title;
-  if (subEl) subEl.textContent = copy.subtitle;
+  resetTopbarBadge();
+
   document.getElementById("conv-drop-title").textContent = copy.dropTitle;
   document.getElementById("conv-drop-desc").textContent = copy.dropDesc;
   document.getElementById("conv-drop-btn").textContent = copy.btnLabel;
@@ -220,11 +198,11 @@ export async function renderConverterMode() {
     cardEl.style.display = "none";
     cardEl.classList.remove("is-img-mode");
     document.getElementById("conv-batch-card").style.display = "none";
-    const liveEl = document.getElementById("conv-live-progress");
-    const compEl = document.getElementById("conv-completed-view");
-    if (liveEl) liveEl.style.display = "none";
-    if (compEl) compEl.style.display = "none";
+    document.getElementById("conv-live-progress").style.display = "none";
+    document.getElementById("conv-completed-view").style.display = "none";
     updateSupportedStrip(true, mode);
+    updateFooterDestination("");
+    syncFooterButtons("hidden");
   }
 }
 
@@ -248,12 +226,12 @@ function showSingleView(info) {
 
   document.getElementById("conv-dropzone").style.display = "none";
   document.getElementById("conv-batch-card").style.display = "none";
-  const liveEl = document.getElementById("conv-live-progress");
-  const compEl = document.getElementById("conv-completed-view");
-  if (liveEl) liveEl.style.display = "none";
-  if (compEl) compEl.style.display = "none";
+  document.getElementById("conv-live-progress").style.display = "none";
+  document.getElementById("conv-completed-view").style.display = "none";
   updateSupportedStrip(false, state.converterMode);
-  const ext = (info.ext || "").toLowerCase();
+  resetTopbarBadge();
+
+  const ext = (info.ext || "").toLowerCase().replace(/^\./, "");
   const isImg = isImageExtension(ext);
   const isExcel = ["xlsx", "xls"].includes(ext);
   const cardEl = document.getElementById("conv-card");
@@ -261,23 +239,31 @@ function showSingleView(info) {
   cardEl.style.display = isImg ? "grid" : "flex";
   document.getElementById("conv-status-banner").className = "status-banner";
 
-  document.getElementById("conv-badge").textContent = (info.ext || "FILE").toUpperCase();
+  document.getElementById("conv-badge").textContent = (ext || "FILE").toUpperCase();
   document.getElementById("conv-filename").textContent = info.name;
-  document.getElementById("conv-filesize").textContent = info.size;
+  const pageText = info.pages ? ` · ${info.pages} ${info.pages === 1 ? "página" : "páginas"}` : "";
+  document.getElementById("conv-filesize").textContent = `${info.size || ""}${pageText}`;
 
   const thumbImg = document.getElementById("conv-thumbnail-img");
-  if (info.thumbnail) {
+  const fileIconSlot = document.getElementById("conv-file-icon");
+  if (info.thumbnail && isImg) {
     thumbImg.src = info.thumbnail;
     thumbImg.style.display = "block";
+    if (fileIconSlot) fileIconSlot.style.display = "none";
   } else {
     thumbImg.style.display = "none";
+    if (fileIconSlot) {
+      fileIconSlot.style.display = "flex";
+      clearEl(fileIconSlot);
+      fileIconSlot.appendChild(createFormatIcon(ext, "fmt-svg-lg", ext.toUpperCase()));
+    }
   }
 
   document.getElementById("ai-remove-bg-container").style.display = isImg ? "flex" : "none";
   document.getElementById("image-compress-container").style.display = isImg ? "flex" : "none";
   document.getElementById("excel-options-container").style.display = isExcel ? "grid" : "none";
 
-  renderFormatButtons("conv-format-icons", info.targets || [], "conv-format-title", "conv-format-desc");
+  renderFormatButtons("conv-format-icons", info.targets || [], "conv-format-title", "conv-format-desc", false);
 }
 
 function collectConversionOptions() {
@@ -303,8 +289,6 @@ function appendConsoleLine(msg) {
   box.scrollTop = box.scrollHeight;
 }
 
-let batchStartMs = 0;
-
 function formatElapsed(ms) {
   const s = Math.max(0, Math.floor(ms / 1000));
   const mm = String(Math.floor(s / 60)).padStart(2, "0");
@@ -315,22 +299,27 @@ function formatElapsed(ms) {
 function showLiveProgress(files) {
   batchStartMs = Date.now();
   const live = document.getElementById("conv-live-progress");
-  const cardEl = document.getElementById("conv-card");
-  const batchEl = document.getElementById("conv-batch-card");
-  const compEl = document.getElementById("conv-completed-view");
-  if (cardEl) cardEl.style.display = "none";
-  if (batchEl) batchEl.style.display = "none";
-  if (compEl) compEl.style.display = "none";
-  if (!live) return;
+  document.getElementById("conv-card").style.display = "none";
+  document.getElementById("conv-batch-card").style.display = "none";
+  document.getElementById("conv-completed-view").style.display = "none";
   live.style.display = "flex";
+  syncFooterButtons(files.length > 1 ? "batch-running" : "hidden");
+
   const badgeEl = document.getElementById("topbar-badge");
-  if (badgeEl) badgeEl.textContent = files.length > 1 ? "PROCESANDO LOTE" : "PROCESANDO";
+  if (badgeEl) {
+    badgeEl.textContent = files.length > 1 ? "PROCESANDO LOTE" : "PROCESANDO";
+    badgeEl.style.display = "inline-flex";
+  }
+
   const countBadge = document.getElementById("conv-live-count-badge");
-  if (countBadge) countBadge.textContent = `${files.length} ELEMENTO${files.length === 1 ? "" : "S"}`;
+  if (countBadge) countBadge.textContent = `${files.length} elemento${files.length === 1 ? "" : "s"}`;
+
   const metaEl = document.getElementById("conv-progress-meta");
-  if (metaEl) metaEl.textContent = `Tiempo: 00:00 · ${state.settings?.max_threads || 4} hilos CPU · Motor local`;
+  if (metaEl) metaEl.textContent = `Tiempo: 00:00 · ${state.settings?.max_threads || 4} hilos`;
+
   const box = document.getElementById("conv-live-console");
-  if (box) box.textContent = `[INFO] Inicializando worker pool local (${state.settings?.max_threads || 4} hilos CPU).`;
+  if (box) box.textContent = `[INFO] Iniciando cola (${state.settings?.max_threads || 4} hilos).`;
+
   const queueEl = document.getElementById("conv-live-queue");
   const fmt = (currentSession().selectedFormat || "").toUpperCase();
   if (queueEl) {
@@ -338,9 +327,9 @@ function showLiveProgress(files) {
     for (const f of files) {
       queueEl.appendChild(
         el("div", { className: "divide-row", dataset: { queueName: f.name || f.path } }, [
-          el("div", { style: "display: flex; align-items: center; gap: 10px; min-width: 0;" }, [
-            createThemeIcon("procesando", "theme-icon-sm", "En cola"),
-            el("span", { className: "file-name", text: `${f.name || f.path}${fmt ? ` → ${fmt}` : ""}` }),
+          el("div", { className: "inline-row", style: "gap: 10px; min-width: 0;" }, [
+            createUiIcon("loading", "ui-svg-sm"),
+            el("span", { className: "file-name", style: "font-size: 13px;", text: `${f.name || f.path}${fmt ? ` → ${fmt}` : ""}` }),
           ]),
           el("span", { className: "mono-badge", text: "EN COLA" }),
         ])
@@ -350,44 +339,43 @@ function showLiveProgress(files) {
 }
 
 function showCompletedView({ okCount, errCount, outputDir, outputs = [] }) {
-  const live = document.getElementById("conv-live-progress");
-  const cardEl = document.getElementById("conv-card");
-  const batchEl = document.getElementById("conv-batch-card");
+  document.getElementById("conv-live-progress").style.display = "none";
+  document.getElementById("conv-card").style.display = "none";
+  document.getElementById("conv-batch-card").style.display = "none";
   const compEl = document.getElementById("conv-completed-view");
-  if (live) live.style.display = "none";
-  if (cardEl) cardEl.style.display = "none";
-  if (batchEl) batchEl.style.display = "none";
-  if (!compEl) return;
-
   compEl.style.display = "flex";
+  syncFooterButtons("hidden");
+
   const total = okCount + errCount;
   const elapsed = batchStartMs ? formatElapsed(Date.now() - batchStartMs) : "00:01";
   const badgeEl = document.getElementById("topbar-badge");
-  if (badgeEl) badgeEl.textContent = total > 1 ? "LOTE COMPLETADO" : "COMPLETADO";
-  document.getElementById("conv-completed-title").textContent = `Conversión completada (${okCount} de ${total} archivo${total === 1 ? "" : "s"})`;
-  document.getElementById("conv-completed-subtitle").textContent = `Tiempo total: ${elapsed} · ${errCount} errores · ${state.settings?.max_threads || 4} hilos CPU · ${outputDir || "Documentos\\DocForge"}`;
+  if (badgeEl) {
+    badgeEl.textContent = errCount > 0 ? "COMPLETADO CON AVISOS" : "COMPLETADO";
+    badgeEl.style.display = "inline-flex";
+  }
+  document.getElementById("conv-completed-title").textContent =
+    `Conversión completada (${okCount} de ${total} archivo${total === 1 ? "" : "s"})`;
+  document.getElementById("conv-completed-subtitle").textContent =
+    `${elapsed} · ${errCount} errores · ${outputDir || "Documentos\\DocForge"}`;
   const listTitle = document.getElementById("conv-completed-list-title");
-  if (listTitle) listTitle.textContent = `ARCHIVOS PROCESADOS (${outputs.length})`;
+  if (listTitle) listTitle.textContent = `Archivos procesados (${outputs.length})`;
 
   const listEl = document.getElementById("conv-completed-list");
   clearEl(listEl);
   const bridge = api();
   for (const outPath of outputs) {
     const name = outPath.split(/[\\/]/).pop() || outPath;
-    const ext = (name.split(".").pop() || "").toLowerCase();
-    const fmtIcon = FORMAT_THEME_ICONS[ext];
+    const ext = (name.split(".").pop() || "txt").toLowerCase();
     listEl.appendChild(
       el("div", { className: "divide-row" }, [
-        el("div", { style: "display: flex; align-items: center; gap: 10px; min-width: 0;" }, [
-          fmtIcon ? createThemeIcon(fmtIcon, "theme-icon-sm", ext.toUpperCase()) : createThemeIcon("completado", "theme-icon-sm", "OK"),
-          el("span", { className: "file-name", text: name, style: "font-family: var(--font-mono); font-size: 12px;" }),
+        el("div", { className: "inline-row", style: "gap: 10px; min-width: 0;" }, [
+          createFormatIcon(ext, "fmt-svg-sm", ext.toUpperCase()),
+          el("span", { className: "file-name mono-text", text: name }),
         ]),
-        el("div", { style: "display: flex; align-items: center; gap: 10px; flex-shrink: 0;" }, [
-          el("span", { className: "mono-badge", text: "COMPLETADO", style: "color: var(--primary);" }),
-          el("div", { style: "display: flex; gap: 6px;" }, [
-            el("button", { type: "button", className: "btn-secondary", text: "Abrir", onclick: () => bridge?.open_file(outPath) }),
-            el("button", { type: "button", className: "btn-secondary", text: "Carpeta", onclick: () => bridge?.open_folder(outPath) }),
-          ]),
+        el("div", { className: "inline-row", style: "gap: 8px; flex-shrink: 0;" }, [
+          el("span", { className: "mono-badge is-success", text: "OK" }),
+          el("button", { type: "button", className: "btn-secondary", text: "Abrir", onclick: () => bridge?.open_file(outPath) }),
+          el("button", { type: "button", className: "btn-secondary", text: "Carpeta", onclick: () => bridge?.open_folder(outPath) }),
         ]),
       ])
     );
@@ -398,11 +386,11 @@ function showCompletedView({ okCount, errCount, outputDir, outputs = [] }) {
   const evBadge = document.getElementById("conv-completed-events-badge");
   if (compConsole) {
     const baseText = liveConsole ? liveConsole.textContent : "";
-    const doneLine = `\n[${new Date().toLocaleTimeString("es-ES", { hour12: false })}] DONE: Lote finalizado (${okCount}/${total}). 0 bytes enviados a la red.`;
+    const doneLine = `\n[${new Date().toLocaleTimeString("es-ES", { hour12: false })}] FINALIZADO: ${okCount}/${total} correctos.`;
     compConsole.textContent = `${baseText}${doneLine}`.trim();
     if (evBadge) {
       const lines = compConsole.textContent.split("\n").filter(Boolean).length;
-      evBadge.textContent = `stdout · ${lines} eventos`;
+      evBadge.textContent = `stdout · ${lines} líneas`;
     }
   }
 
@@ -424,37 +412,39 @@ async function showBatchView(files) {
   const cardEl = document.getElementById("conv-card");
   cardEl.style.display = "none";
   cardEl.classList.remove("is-img-mode");
-  const liveEl = document.getElementById("conv-live-progress");
-  const compEl = document.getElementById("conv-completed-view");
-  if (liveEl) liveEl.style.display = "none";
-  if (compEl) compEl.style.display = "none";
+  document.getElementById("conv-live-progress").style.display = "none";
+  document.getElementById("conv-completed-view").style.display = "none";
   updateSupportedStrip(false, state.converterMode);
   document.getElementById("conv-batch-card").style.display = "flex";
   document.getElementById("conv-status-banner").className = "status-banner";
   document.getElementById("conv-batch-count").textContent = `${files.length} archivos seleccionados`;
+
   const badgeEl = document.getElementById("topbar-badge");
-  if (badgeEl) badgeEl.textContent = "MODO LOTE";
+  if (badgeEl) {
+    badgeEl.textContent = "LOTE";
+    badgeEl.style.display = "inline-flex";
+  }
+
   const hasExcel = files.some((f) => ["xlsx", "xls"].includes((f.ext || "").toLowerCase()));
-  const batchExcel = document.getElementById("batch-excel-options");
-  const batchImg = document.getElementById("batch-img-options");
-  if (batchExcel) batchExcel.style.display = hasExcel && state.converterMode === "files" ? "grid" : "none";
-  if (batchImg) batchImg.style.display = state.converterMode === "images" ? "grid" : "none";
+  document.getElementById("batch-excel-options").style.display = hasExcel && state.converterMode === "files" ? "grid" : "none";
+  document.getElementById("batch-img-options").style.display = state.converterMode === "images" ? "grid" : "none";
 
   const listEl = document.getElementById("batch-files-preview");
   clearEl(listEl);
   const observer = getThumbObserver();
 
   for (const f of files) {
+    const ext = (f.ext || "txt").toLowerCase().replace(/^\./, "");
     const thumbSlot = el("div", {
       className: "batch-thumb-slot",
       dataset: { filePath: f.path },
-      text: (f.ext || "?").toUpperCase().slice(0, 4),
-    });
-    if (f.thumbnail) {
+    }, [createFormatIcon(ext, "fmt-svg-sm")]);
+
+    if (f.thumbnail && isImageExtension(ext)) {
       clearEl(thumbSlot);
       thumbSlot.appendChild(el("img", { src: f.thumbnail, alt: "" }));
       thumbSlot.dataset.loaded = "1";
-    } else {
+    } else if (isImageExtension(ext)) {
       observer.observe(thumbSlot);
     }
 
@@ -462,14 +452,13 @@ async function showBatchView(files) {
       el("div", { className: "batch-row-left" }, [
         thumbSlot,
         el("div", { style: "min-width: 0;" }, [
-          el("div", { className: "file-name", text: f.name, style: "max-width: 440px;" }),
-          el("div", { className: "file-size", text: f.size }),
+          el("div", { className: "file-name", text: f.name, style: "font-size: 13px; max-width: 440px;" }),
+          el("div", { className: "file-meta-mono", text: f.size || "" }),
         ]),
       ]),
       el("button", {
         type: "button",
-        className: "btn-secondary btn-danger-pill",
-        text: "✕",
+        className: "btn-icon-quiet",
         "aria-label": `Quitar ${f.name}`,
         onclick: () => {
           sess.batchFiles = sess.batchFiles.filter((item) => item.path !== f.path);
@@ -481,14 +470,16 @@ async function showBatchView(files) {
             showBatchView(sess.batchFiles);
           }
         },
-      }),
+      }, [createUiIcon("remove", "ui-svg-sm")]),
     ]);
     listEl.appendChild(row);
   }
 
   if (bridge) {
     const common = await bridge.get_common_target_formats(files.map((x) => x.path));
-    renderFormatButtons("conv-batch-format-icons", common, "conv-batch-format-title", "conv-batch-format-desc");
+    renderFormatButtons("conv-batch-format-icons", common, "conv-batch-format-title", "conv-batch-format-desc", true);
+  } else {
+    syncFooterButtons("batch");
   }
 }
 
@@ -519,6 +510,25 @@ export async function routeDetailsToConverter(details) {
   }
 }
 
+async function appendMoreFiles() {
+  const bridge = api();
+  if (!bridge) return;
+  const picked = await bridge.select_batch_files(state.converterMode);
+  if (!picked || picked.length === 0) return;
+
+  const sess = currentSession();
+  const existing = sess.singleFile ? [sess.singleFile] : [...sess.batchFiles];
+  const seen = new Set(existing.map((f) => f.path));
+  const merged = [...existing];
+  for (const item of picked) {
+    if (!seen.has(item.path)) {
+      seen.add(item.path);
+      merged.push(item);
+    }
+  }
+  await routeDetailsToConverter(merged);
+}
+
 export async function handleDroppedConverterPaths(rawPaths) {
   const bridge = api();
   if (!bridge || !rawPaths || rawPaths.length === 0) return;
@@ -547,18 +557,18 @@ export function initConverter() {
     if (name) appendConsoleLine(`Procesando (${curr}/${total}): ${name}`);
     const metaEl = document.getElementById("conv-progress-meta");
     if (metaEl && batchStartMs) {
-      metaEl.textContent = `Tiempo: ${formatElapsed(Date.now() - batchStartMs)} · ${state.settings?.max_threads || 4} hilos CPU · Motor local`;
+      metaEl.textContent = `Tiempo: ${formatElapsed(Date.now() - batchStartMs)} · ${state.settings?.max_threads || 4} hilos`;
     }
     const rows = document.querySelectorAll("#conv-live-queue .divide-row");
     rows.forEach((row, idx) => {
       const badge = row.querySelector(".mono-badge");
       if (!badge) return;
       if (idx < curr) {
-        badge.textContent = "COMPLETADO";
-        badge.style.color = "var(--success)";
+        badge.textContent = "OK";
+        badge.className = "mono-badge is-success";
       } else if (idx === curr) {
-        badge.textContent = "PROCESANDO";
-        badge.style.color = "var(--primary)";
+        badge.textContent = "EN CURSO";
+        badge.className = "mono-badge is-accent";
       }
     });
   };
@@ -567,12 +577,14 @@ export function initConverter() {
     const bridge = api();
     if (bridge) {
       await bridge.cancel_current_task();
-      appendConsoleLine("Operación cancelada por el usuario.");
+      appendConsoleLine("Cancelación solicitada.");
       showToast("Cancelando operación...", "warning");
     }
   });
 
   document.getElementById("conv-new-btn")?.addEventListener("click", clearConverterSelection);
+  document.getElementById("conv-add-more-btn")?.addEventListener("click", appendMoreFiles);
+  document.getElementById("conv-batch-add-btn")?.addEventListener("click", appendMoreFiles);
 
   document.getElementById("batch-img-quality-slider")?.addEventListener("input", (e) => {
     const v = document.getElementById("batch-img-quality-val");
@@ -634,7 +646,7 @@ export function initConverter() {
     showLiveProgress([sess.singleFile]);
     if (track) track.classList.add("indeterminate");
     if (label) label.textContent = `Convirtiendo ${sess.singleFile.name}...`;
-    appendConsoleLine(`Iniciando conversión hacia ${sess.selectedFormat.toUpperCase()}...`);
+    appendConsoleLine(`Convirtiendo a ${sess.selectedFormat.toUpperCase()}...`);
     banner.className = "status-banner";
 
     const options = collectConversionOptions();
@@ -657,24 +669,25 @@ export function initConverter() {
         bridge.open_folder(res.output_path);
       }
     } else {
-      const live = document.getElementById("conv-live-progress");
-      if (live) live.style.display = "none";
+      document.getElementById("conv-live-progress").style.display = "none";
       const cardEl = document.getElementById("conv-card");
       if (cardEl) cardEl.style.display = isImageExtension((sess.singleFile.ext || "").toLowerCase()) ? "grid" : "flex";
+      syncFooterButtons("single");
       const errMsg = (res && res.message) || "Error al convertir.";
+      const errCode = (res && res.error_code) || "ERR_CONVERSION_FAILED";
       banner.className = "status-banner error";
-      banner.appendChild(createThemeIcon("error", "theme-icon-sm", "Error"));
+      banner.appendChild(createUiIcon("error", "ui-svg-sm"));
       banner.appendChild(el("span", { text: errMsg }));
       banner.appendChild(
         el("button", {
           type: "button",
           className: "btn-secondary",
-          text: "Ver detalle técnico",
+          text: "Ver detalle",
           onclick: () =>
             window.dispatchEvent(
               new CustomEvent("docforge:show-error", {
                 detail: {
-                  code: "ERR_CONVERSION_FAILED",
+                  code: errCode,
                   file: sess.singleFile?.name || "--",
                   engine: "DocForge Converter Engine",
                   path: sess.singleFile?.path || "--",
@@ -692,16 +705,14 @@ export function initConverter() {
     const bridge = api();
     const sess = currentSession();
     if (!bridge || sess.batchFiles.length === 0 || !sess.selectedFormat) {
-      showToast("Selecciona un formato de destino compatible.", "warning");
+      showToast("Selecciona un formato compatible.", "warning");
       return;
     }
     const startBtn = document.getElementById("conv-batch-start-btn");
-    const cancelBtn = document.getElementById("conv-batch-cancel-btn");
     const banner = document.getElementById("conv-status-banner");
 
     sess.isBatchRunning = true;
     startBtn.disabled = true;
-    cancelBtn.style.display = "inline-flex";
     banner.className = "status-banner";
     showLiveProgress(sess.batchFiles);
     window.onBatchProgressUpdate(0, sess.batchFiles.length, "Iniciando lote...");
@@ -715,7 +726,6 @@ export function initConverter() {
 
     sess.isBatchRunning = false;
     startBtn.disabled = false;
-    cancelBtn.style.display = "none";
 
     clearEl(banner);
     if (res && res.status === "ok") {
@@ -728,16 +738,16 @@ export function initConverter() {
         outputDir: res.output_dir,
         outputs: outFiles,
       });
-      if (document.getElementById("conv-batch-open-folder-check")?.checked && res.output_dir) {
+      if (document.getElementById("conv-open-folder-check")?.checked && res.output_dir) {
         bridge.open_folder(res.output_dir);
       }
     } else {
-      const live = document.getElementById("conv-live-progress");
-      if (live) live.style.display = "none";
+      document.getElementById("conv-live-progress").style.display = "none";
       document.getElementById("conv-batch-card").style.display = "flex";
+      syncFooterButtons("batch");
       const errMsg = (res && res.message) || "Error al procesar el lote.";
       banner.className = "status-banner error";
-      banner.appendChild(createThemeIcon("error", "theme-icon-sm", "Error"));
+      banner.appendChild(createUiIcon("error", "ui-svg-sm"));
       banner.appendChild(el("span", { text: errMsg }));
       showToast(errMsg, "error");
     }
@@ -757,17 +767,17 @@ export function initConverter() {
     if (!bridge || !sess.singleFile) return;
     const btn = document.getElementById("ai-remove-bg-btn");
     btn.disabled = true;
-    showToast("Quitando fondo con IA localmente...", "info");
+    showToast("Quitando fondo localmente...", "info");
     const res = await bridge.remove_image_bg(sess.singleFile.path);
     btn.disabled = false;
     if (res && res.status === "ok") {
-      showToast(`PNG transparente guardado: ${res.output_path}`, "success", 4500);
+      showToast(`PNG guardado: ${res.output_path}`, "success", 4500);
       refreshHistoryUI();
       if (document.getElementById("conv-open-folder-check")?.checked) {
         bridge.open_folder(res.output_path);
       }
     } else {
-      showToast((res && res.message) || "Error en remoción de fondo.", "error");
+      showToast((res && res.message) || "Error al quitar fondo.", "error");
     }
   });
 
@@ -795,7 +805,7 @@ export function initConverter() {
         opts.preserve_srgb
       );
       if (res && res.status === "ok") {
-        showToast(`Imagen comprimida en: ${res.output_path}`, "success", 4500);
+        showToast(`Imagen comprimida: ${res.output_path}`, "success", 4500);
         refreshHistoryUI();
         if (document.getElementById("conv-open-folder-check")?.checked) {
           bridge.open_folder(res.output_path);

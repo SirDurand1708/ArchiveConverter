@@ -34,6 +34,7 @@ def run_modern_gui(initial_file: Optional[str] = None, smoke_test: bool = False)
             html_file,
             ui_root / "styles" / "tokens.css",
             ui_root / "js" / "main.js",
+            ui_root / "js" / "svg_catalog.js",
             ui_root / "js" / "tooltip.js",
         ]
         missing = [str(p) for p in required_assets if not p.is_file()]
@@ -46,13 +47,13 @@ def run_modern_gui(initial_file: Optional[str] = None, smoke_test: bool = False)
     loaded_event = threading.Event()
 
     window = webview.create_window(
-        title="DocForge - Convertidor y Herramientas PDF Offline",
+        title="DocForge",
         url=str(html_file),
         js_api=api,
-        width=1080,
+        width=1120,
         height=740,
-        min_size=(880, 580),
-        background_color="#090D16",
+        min_size=(940, 620),
+        background_color="#161618",
     )
     if window is None:
         raise RuntimeError("No se pudo crear la ventana de DocForge.")
